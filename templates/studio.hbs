@@ -13,131 +13,407 @@
     <div class="waterline-tab-body">
 
         <!-- ========================================================= -->
-        <!-- TAB 1: WATER ZONES & FX                                   -->
+        <!-- TAB 1: WATER ZONES & FX (TWO-PANE MASTER-DETAIL)          -->
         <!-- ========================================================= -->
         <section class="tab {{#if (eq activeTab 'water')}}active{{/if}}" data-tab="water">
+            <div class="wc-workbench-split">
 
-            <!-- 1. Scene Waterbodies Entity Deck -->
-            {{> "modules/ionrift-waterline/templates/parts/deck-zones.hbs"}}
+                <!-- LEFT MASTER RAIL: Scene Waterbodies Inventory -->
+                <aside class="wc-master-rail">
+                    {{> "modules/ionrift-waterline/templates/parts/deck-zones.hbs"}}
+                </aside>
 
-            {{#if showFXControls}}
-            <!-- 2. Active Waterbody Archetype & Preset Selector (Unified Row) -->
-            <div class="wc-archetype-bar ionrift-card">
-                <div class="wc-active-target-header">
-                    <i class="{{activeArchetypeMeta.icon}}" style="color: {{activeArchetypeMeta.accentColor}};"></i>
-                    <span class="wc-active-target-label">{{#if isConfiguringCandidate}}{{localize 'IonriftWaterline.studio.targetNew'}}{{else}}{{localize 'IonriftWaterline.studio.targetSelected'}}{{/if}}</span>
-                    <strong class="wc-active-target-name">{{activeTargetName}}</strong>
-                </div>
-                <div class="wc-archetype-preset-row">
-                    <div class="wc-bar-col wc-archetype-col">
-                        <label title="{{localize 'IonriftWaterline.studio.archetypeLabelTitle'}}">
-                            <i class="fas fa-shapes"></i> {{localize 'IonriftWaterline.studio.archetypeLabel'}}
-                        </label>
-                        <select name="waterArchetype" class="ionrift-select">
-                            {{#each archetypes as |arch key|}}
-                            <option value="{{key}}" {{#if (eq ../activeArchetype key)}}selected{{/if}}>{{arch.label}}</option>
-                            {{/each}}
-                        </select>
-                    </div>
-                    <div class="wc-bar-col wc-preset-col">
-                        <label title="{{localize 'IonriftWaterline.studio.presetLabelTitle'}}">
-                            <i class="fas fa-bookmark"></i> {{localize 'IonriftWaterline.studio.presetLabel'}}
-                        </label>
-                        <div class="wc-preset-select-wrap">
-                            <select name="waterPreset" class="ionrift-select">
-                                <optgroup label="{{localize 'IonriftWaterline.studio.archetypePresetsGroup' label=activeArchetypeMeta.label}}">
-                                    {{#each currentArchetypePresets as |p k|}}
-                                    <option value="{{k}}" {{#if (eq ../activePreset k)}}selected{{/if}}>{{p.label}}</option>
+                <!-- RIGHT DETAIL PANE: Sampling Dock + Active Waterbody Inspector -->
+                <div class="wc-detail-pane">
+
+                    <!-- Docked Sampling & Boundary Refinement Controls (Never Blocked by Entity List) -->
+                    {{#if (or regionPickActive pickActive candidate)}}
+                    <div class="wc-sampling-dock">
+                        {{#if regionPickActive}}
+                        <div class="wc-pick-controls">
+                            <div class="wc-refine-hint">
+                                <i class="fas fa-mouse-pointer"></i> {{#if unattachedRegions.length}}{{localize 'IonriftWaterline.deck.regionPickHintWithUnattached'}}{{else}}{{localize 'IonriftWaterline.deck.regionPickHint'}}{{/if}}
+                            </div>
+                            {{#if unattachedRegions.length}}
+                            <div class="wc-unattached-row">
+                                <select class="ionrift-select wc-unattached-select" name="unattachedRegionSelect">
+                                    {{#each unattachedRegions as |ur|}}
+                                    <option value="{{ur.id}}" {{#if ur.isSelected}}selected{{/if}}>{{ur.name}} ({{#if ur.estimation}}{{ur.estimation.archetypeLabel}} &bull; {{/if}}{{localize 'IonriftWaterline.deck.pointsCount' count=ur.verts}})</option>
                                     {{/each}}
-                                </optgroup>
-                                {{#if customPresetsList.length}}
-                                <optgroup label="{{localize 'IonriftWaterline.studio.customPresetsGroup'}}">
-                                    {{#each customPresetsList as |p|}}
-                                    <option value="{{p.key}}" {{#if (eq ../activePreset p.key)}}selected{{/if}}>{{p.name}}</option>
-                                    {{/each}}
-                                </optgroup>
-                                {{/if}}
-                            </select>
-                            <button type="button" class="wc-preset-btn wc-preset-save" data-action="promptSavePreset" title="{{localize 'IonriftWaterline.studio.savePresetTitle'}}">
-                                <i class="fas fa-save"></i>
-                            </button>
-                            {{#if isCustomPresetSelected}}
-                            <button type="button" class="wc-preset-btn wc-preset-delete" data-action="deleteWaterPreset" title="{{localize 'IonriftWaterline.studio.deletePresetTitle'}}">
-                                <i class="fas fa-trash"></i>
-                            </button>
+                                </select>
+                                <button type="button" class="wc-action-btn" data-action="adoptSceneRegion" title="{{localize 'IonriftWaterline.deck.adoptRegionTitle'}}">
+                                    <i class="fas fa-plus"></i> {{localize 'IonriftWaterline.deck.adoptRegionBtn'}}
+                                </button>
+                            </div>
                             {{/if}}
                         </div>
-                    </div>
-                </div>
+                        {{/if}}
 
-                <!-- Save Preset Inline Prompt -->
-                <div class="wc-preset-save-prompt {{#unless showPresetPrompt}}hidden{{/unless}}">
-                    <input type="text" name="newPresetName" class="wc-preset-name" placeholder="{{localize 'IonriftWaterline.studio.presetNamePlaceholder'}}" maxlength="30" />
-                    <button type="button" class="cartograph-btn wc-preset-confirm" data-action="confirmSavePreset" title="{{localize 'IonriftWaterline.studio.confirmSavePresetTitle'}}">
-                        <i class="fas fa-check"></i>
-                    </button>
-                    <button type="button" class="cartograph-btn wc-preset-cancel" data-action="cancelSavePreset" title="{{localize 'IonriftWaterline.studio.cancelSavePresetTitle'}}">
-                        <i class="fas fa-times"></i>
-                    </button>
-                </div>
-            </div>
+                        {{#if pickActive}}
+                        <div class="wc-pick-controls">
+                            <div class="wc-pick-sliders-2col">
+                                <div class="form-group-compact">
+                                    <label title="{{localize 'IonriftWaterline.deck.toleranceTitle'}}">{{localize 'IonriftWaterline.deck.toleranceLabel'}}</label>
+                                    <input type="range" name="pickTolerance" min="1" max="120" value="{{pickTolerance}}" step="1" />
+                                    <span class="range-val">{{pickTolerance}}</span>
+                                </div>
+                                <div class="form-group-compact">
+                                    <label title="{{{localize 'IonriftWaterline.deck.smoothingTitle'}}}">{{localize 'IonriftWaterline.deck.smoothingLabel'}}</label>
+                                    <input type="range" name="pickSmoothing" min="0.5" max="15" value="{{pickSmoothing}}" step="0.5" />
+                                    <span class="range-val">{{pickSmoothing}}</span>
+                                </div>
+                            </div>
+                            <div class="wc-refine-hint">
+                                <i class="fas fa-mouse-pointer"></i> {{{localize 'IonriftWaterline.deck.pickModeHint'}}}
+                            </div>
+                        </div>
+                        {{/if}}
 
-            <!-- 3. Curated Hero Sliders -->
-            {{> "modules/ionrift-waterline/templates/parts/hero-controls.hbs"}}
+                        {{#if candidate}}
+                        <div class="wc-candidate {{#if editingRegionName}}editing{{/if}}">
+                            <div class="wc-candidate-header">
+                                <i class="fas {{#if editingRegionName}}fa-pen{{else}}fa-magic{{/if}}"></i>
+                                {{#if editingRegionName}}
+                                <span class="wc-candidate-title">{{{localize 'IonriftWaterline.deck.refiningCandidate' name=editingRegionName count=candidate.vertexCount}}}</span>
+                                {{else}}
+                                <span class="wc-candidate-title">{{localize 'IonriftWaterline.deck.sampledCandidate' count=candidate.vertexCount}}</span>
+                                {{/if}}
+                                {{#if candidate.estimation}}
+                                <span class="wc-candidate-tag" title="{{candidate.estimation.explanation}}">
+                                    <span class="wc-tag-prefix">{{localize 'IonriftWaterline.deck.detectedPrefix'}}</span>
+                                    <i class="{{candidate.estimation.icon}}" style="color: {{candidate.estimation.accentColor}};"></i>
+                                    {{candidate.estimation.archetypeLabel}}
+                                </span>
+                                {{/if}}
+                            </div>
+                            {{#if (gt candidate.vertexCount 60)}}
+                            <div class="wc-vert-warning-strip">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                <span>{{localize 'IonriftWaterline.deck.complexBoundaryWarning'}}</span>
+                            </div>
+                            {{/if}}
 
-            <!-- 4. Water Color & Tint Card (Across All Archetypes) -->
-            <div class="wc-color-card ionrift-card">
-                <div class="wc-color-card-header">
-                    <div class="wc-color-card-title">
-                        <i class="fas fa-palette"></i>
-                        <span>{{localize 'IonriftWaterline.studio.colorHeading'}}</span>
-                    </div>
-                    <label class="wc-color-auto-toggle" title="{{localize 'IonriftWaterline.studio.autoColorTitle'}}">
-                        <input type="checkbox" name="autoColor" {{#if fx.autoColor}}checked{{/if}} />
-                        <span>{{localize 'IonriftWaterline.studio.autoSampleMap'}}</span>
-                    </label>
-                </div>
-                <div class="wc-color-controls-row">
-                    <div class="wc-color-picker-wrap" title="{{localize 'IonriftWaterline.studio.colorPickerTitle'}}" style="background-color: {{fx.colorOverride}};">
-                        <input type="color" name="colorOverride" value="{{fx.colorOverride}}" class="wc-color-swatch-input" />
-                    </div>
-                    {{#if hasEyeDropper}}
-                    <button type="button" class="cartograph-btn-mini wc-eyedropper-btn" data-action="sampleScreenColor" title="{{localize 'IonriftWaterline.studio.sampleColorMapTitle'}}">
-                        <i class="fas fa-eye-dropper"></i>
-                        <span>{{localize 'IonriftWaterline.studio.sampleMapBtn'}}</span>
-                    </button>
-                    {{/if}}
-                    <div class="wc-color-hex-field-wrap" title="{{localize 'IonriftWaterline.studio.hexFieldTitle'}}">
-                        <span class="wc-color-hex-prefix">#</span>
-                        <input type="text" name="colorOverrideHex" class="wc-color-hex-input ws-color-hex-input" value="{{colorOverrideHex}}" placeholder="0D2E4D" maxlength="6" spellcheck="false" />
-                    </div>
-                    <div class="wc-color-status-pill {{#if fx.autoColor}}status-auto{{else}}status-override{{/if}}">
-                        {{#if fx.autoColor}}
-                        <i class="fas fa-eye"></i> <span>{{localize 'IonriftWaterline.studio.autoTintPill'}}</span>
-                        {{else}}
-                        <i class="fas fa-palette"></i> <span>{{localize 'IonriftWaterline.studio.customTintPill'}}</span>
+                            <div class="wc-candidate-bar-unified">
+                                <div class="wc-toolbar-buttons" aria-label="{{localize 'IonriftWaterline.deck.toolbarBoundary'}}">
+                                    <button type="button" class="wc-btn-tool" data-action="pullBackCandidate" title="{{localize 'IonriftWaterline.deck.pullBackTitle'}}">
+                                        <i class="fas fa-compress-alt"></i> {{localize 'IonriftWaterline.deck.pullBackBtn'}}
+                                    </button>
+                                    <button type="button" class="wc-btn-tool" data-action="expandCandidate" title="{{localize 'IonriftWaterline.deck.expandTitle'}}">
+                                        <i class="fas fa-expand-alt"></i> {{localize 'IonriftWaterline.deck.expandBtn'}}
+                                    </button>
+                                    <button type="button" class="wc-btn-tool" data-action="smoothCandidate" title="{{localize 'IonriftWaterline.deck.smoothTitle'}}">
+                                        <i class="fas fa-bezier-curve"></i> {{localize 'IonriftWaterline.deck.smoothBtn'}}
+                                    </button>
+                                    <button type="button" class="cartograph-btn-undo" data-action="undoCandidate" title="{{localize 'IonriftWaterline.deck.undoTitle'}}">
+                                        <i class="fas fa-undo"></i>
+                                    </button>
+                                </div>
+                                <div class="wc-candidate-actions">
+                                    <button type="button" class="cartograph-btn-accept" data-action="acceptCandidate">
+                                        <i class="fas fa-check"></i> {{#if editingRegionName}}{{localize 'IonriftWaterline.deck.updateWaterbody'}}{{else}}{{localize 'IonriftWaterline.deck.acceptCandidate'}}{{/if}}
+                                    </button>
+                                    <button type="button" class="cartograph-btn-discard" data-action="discardCandidate">
+                                        <i class="fas fa-times"></i> {{#if editingRegionName}}{{localize 'IonriftWaterline.deck.cancelEditing'}}{{else}}{{localize 'IonriftWaterline.deck.discardCandidate'}}{{/if}}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
                         {{/if}}
                     </div>
-                </div>
-            </div>
-            {{/if}}
+                    {{/if}}
 
-            <!-- Tab 1 Footer -->
-            {{#if hasActiveZone}}
-            <div class="wc-footer-actions">
-                <div class="wc-footer-batch-row ws-batch-sync-toggle">
-                    <label class="wc-batch-label" title="{{localize 'IonriftWaterline.studio.batchApplyTitle'}}">
-                        <input type="checkbox" name="applyToAllSameArchetype" class="ws-batch-archetype-checkbox" {{#if applyToAllSameArchetype}}checked{{/if}} />
-                        <span>{{{localize 'IonriftWaterline.studio.batchApplyLabel' label=activeArchetypeMeta.label}}}</span>
-                    </label>
-                </div>
-                <div class="wc-footer-buttons">
-                    <button type="button" class="cartograph-btn cartograph-btn-save-fx" data-action="saveWaterFX">
-                        <i class="fas fa-save"></i> {{localize 'IonriftWaterline.studio.saveToWaterbody'}}
-                    </button>
+                    {{#if showFXControls}}
+                    <!-- Unified Active Waterbody Inspector Surface -->
+                    <div class="wc-inspector-surface">
+                        <div class="wc-archetype-bar">
+                            <div class="wc-active-target-header">
+                                <div class="wc-target-identity">
+                                    <i class="{{activeArchetypeMeta.icon}}" style="color: {{activeArchetypeMeta.accentColor}};"></i>
+                                    <span class="wc-active-target-label">{{#if isConfiguringCandidate}}{{localize 'IonriftWaterline.studio.targetNew'}}{{else}}{{localize 'IonriftWaterline.studio.targetSelected'}}{{/if}}</span>
+                                    <strong class="wc-active-target-name {{#if hasActiveZone}}wc-zone-name{{/if}}" {{#if hasActiveZone}}data-region-id="{{activeRegionId}}" title="{{localize 'IonriftWaterline.deck.renameTitle'}}"{{/if}}>{{activeTargetName}}</strong>
+                                </div>
+
+                                {{#if hasActiveZone}}
+                                <div class="wc-inspector-entity-actions">
+                                    <button type="button" class="wc-header-icon-btn" data-action="renameActiveZone" data-region-id="{{activeRegionId}}" title="{{localize 'IonriftWaterline.deck.renameTitle'}}">
+                                        <i class="fas fa-pen"></i>
+                                    </button>
+                                    <button type="button" class="wc-header-icon-btn" data-action="focusZone" data-region-id="{{activeRegionId}}" title="{{localize 'IonriftWaterline.deck.focusCanvasTitle'}}">
+                                        <i class="fas fa-crosshairs"></i>
+                                    </button>
+                                    <button type="button" class="wc-header-icon-btn wc-card-btn-edit {{#if (eq editingRegionId activeRegionId)}}active{{/if}}" data-action="editZoneBoundary" data-region-id="{{activeRegionId}}" title="{{#if (eq editingRegionId activeRegionId)}}{{localize 'IonriftWaterline.deck.cancelBoundaryEditing'}}{{else}}{{localize 'IonriftWaterline.deck.refineBoundary'}}{{/if}}">
+                                        <i class="fas fa-draw-polygon"></i>
+                                    </button>
+                                    <button type="button" class="wc-header-icon-btn is-danger" data-action="deleteZone" data-region-id="{{activeRegionId}}" title="{{localize 'IonriftWaterline.deck.deleteWaterbodyTitle'}}">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                                {{/if}}
+                            </div>
+
+                            <div class="wc-archetype-preset-row">
+                                <div class="wc-bar-col wc-archetype-col">
+                                    <label title="{{localize 'IonriftWaterline.studio.archetypeLabelTitle'}}">
+                                        <i class="fas fa-shapes"></i> {{localize 'IonriftWaterline.studio.archetypeLabel'}}
+                                    </label>
+                                    <select name="waterArchetype" class="ionrift-select">
+                                        {{#each archetypes as |arch key|}}
+                                        <option value="{{key}}" {{#if (eq ../activeArchetype key)}}selected{{/if}}>{{arch.label}}</option>
+                                        {{/each}}
+                                    </select>
+                                </div>
+                                <div class="wc-bar-col wc-preset-col">
+                                    <label title="{{localize 'IonriftWaterline.studio.presetLabelTitle'}}">
+                                        <i class="fas fa-bookmark"></i> {{localize 'IonriftWaterline.studio.presetLabel'}}
+                                    </label>
+                                    <div class="wc-preset-select-wrap">
+                                        <select name="waterPreset" class="ionrift-select">
+                                            <optgroup label="{{localize 'IonriftWaterline.studio.archetypePresetsGroup' label=activeArchetypeMeta.label}}">
+                                                {{#each currentArchetypePresets as |p k|}}
+                                                <option value="{{k}}" {{#if (eq ../activePreset k)}}selected{{/if}}>{{p.label}}</option>
+                                                {{/each}}
+                                            </optgroup>
+                                            {{#if customPresetsList.length}}
+                                            <optgroup label="{{localize 'IonriftWaterline.studio.customPresetsGroup'}}">
+                                                {{#each customPresetsList as |p|}}
+                                                <option value="{{p.key}}" {{#if (eq ../activePreset p.key)}}selected{{/if}}>{{p.name}}</option>
+                                                {{/each}}
+                                            </optgroup>
+                                            {{/if}}
+                                        </select>
+                                        <button type="button" class="wc-preset-btn wc-preset-save" data-action="promptSavePreset" title="{{localize 'IonriftWaterline.studio.savePresetTitle'}}">
+                                            <i class="fas fa-save"></i>
+                                        </button>
+                                        {{#if isCustomPresetSelected}}
+                                        <button type="button" class="wc-preset-btn wc-preset-delete" data-action="deleteWaterPreset" title="{{localize 'IonriftWaterline.studio.deletePresetTitle'}}">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                        {{/if}}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Save Preset Inline Prompt -->
+                            <div class="wc-preset-save-prompt {{#unless showPresetPrompt}}hidden{{/unless}}">
+                                <input type="text" name="newPresetName" class="wc-preset-name" placeholder="{{localize 'IonriftWaterline.studio.presetNamePlaceholder'}}" maxlength="30" />
+                                <button type="button" class="wc-preset-btn wc-preset-confirm" data-action="confirmSavePreset" title="{{localize 'IonriftWaterline.studio.confirmSavePresetTitle'}}">
+                                    <i class="fas fa-check"></i>
+                                </button>
+                                <button type="button" class="wc-preset-btn wc-preset-cancel" data-action="cancelSavePreset" title="{{localize 'IonriftWaterline.studio.cancelSavePresetTitle'}}">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+
+                            <!-- Recessed Flat Segmented Inspector Sub-Tabs -->
+                            <div class="wc-inspector-subtabs" role="tablist" aria-label="{{localize 'IonriftWaterline.studio.subtabsAria'}}">
+                                <button type="button" role="tab" aria-selected="{{#if (eq inspectorTab 'surface')}}true{{else}}false{{/if}}" class="wc-subtab-btn {{#if (eq inspectorTab 'surface')}}active{{/if}}" data-action="setInspectorTab" data-inspector-tab="surface" title="{{localize 'IonriftWaterline.studio.subtabSurfaceTitle'}}">
+                                    <i class="fas fa-water"></i>
+                                    <span>{{localize 'IonriftWaterline.studio.subtabSurface'}}</span>
+                                </button>
+                                <button type="button" role="tab" aria-selected="{{#if (eq inspectorTab 'color')}}true{{else}}false{{/if}}" class="wc-subtab-btn {{#if (eq inspectorTab 'color')}}active{{/if}}" data-action="setInspectorTab" data-inspector-tab="color" title="{{localize 'IonriftWaterline.studio.subtabColorTitle'}}">
+                                    <i class="fas fa-palette"></i>
+                                    <span>{{localize 'IonriftWaterline.studio.subtabColor'}}</span>
+                                    <span class="wc-subtab-color-dot {{#if fx.autoColor}}is-auto{{/if}}" {{#unless fx.autoColor}}style="background-color: {{fx.colorOverride}};"{{/unless}}></span>
+                                </button>
+                                <button type="button" role="tab" aria-selected="{{#if (eq inspectorTab 'audio')}}true{{else}}false{{/if}}" class="wc-subtab-btn {{#if (eq inspectorTab 'audio')}}active{{/if}}" data-action="setInspectorTab" data-inspector-tab="audio" title="{{localize 'IonriftWaterline.studio.subtabAudioTitle'}}">
+                                    <i class="fas {{#if fx.ambientAudio}}fa-volume-up{{else}}fa-volume-mute{{/if}}"></i>
+                                    <span>{{localize 'IonriftWaterline.studio.subtabAudio'}}</span>
+                                    {{#if fx.ambientAudio}}
+                                    <span class="wc-subtab-badge wc-subtab-audio-badge">{{audioPlan.emitterCount}}</span>
+                                    {{#if showAudioUnboundIndicator}}
+                                    <span class="wc-subtab-warn-dot" title="{{localize 'IonriftWaterline.audio.unboundDotTitle'}}"></span>
+                                    {{/if}}
+                                    {{else}}
+                                    <span class="wc-subtab-badge is-muted">{{localize 'IonriftWaterline.audio.mutedBadge'}}</span>
+                                    {{/if}}
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Inspector Sub-Tab Body -->
+                        <div class="wc-inspector-body">
+                            <!-- Sub-Tab 1: Surface Sliders -->
+                            <div class="wc-inspector-pane {{#unless (eq inspectorTab 'surface')}}hidden{{/unless}}" data-inspector-pane="surface">
+                                {{> "modules/ionrift-waterline/templates/parts/hero-controls.hbs"}}
+                            </div>
+
+                            <!-- Sub-Tab 2: Water Color & Tint -->
+                            <div class="wc-inspector-pane {{#unless (eq inspectorTab 'color')}}hidden{{/unless}}" data-inspector-pane="color">
+                                <div class="wc-color-card">
+                                    <div class="wc-color-card-header">
+                                        <div class="wc-color-card-title">
+                                            <i class="fas fa-palette"></i>
+                                            <span>{{localize 'IonriftWaterline.studio.colorHeading'}}</span>
+                                        </div>
+                                        <label class="wc-color-auto-toggle" title="{{localize 'IonriftWaterline.studio.autoColorTitle'}}">
+                                            <input type="checkbox" name="autoColor" {{#if fx.autoColor}}checked{{/if}} />
+                                            <span>{{localize 'IonriftWaterline.studio.autoSampleMap'}}</span>
+                                        </label>
+                                    </div>
+                                    <div class="wc-color-controls-row">
+                                        <div class="wc-color-picker-wrap" title="{{localize 'IonriftWaterline.studio.colorPickerTitle'}}" style="background-color: {{fx.colorOverride}};">
+                                            <input type="color" name="colorOverride" value="{{fx.colorOverride}}" class="wc-color-swatch-input" />
+                                        </div>
+                                        {{#if hasEyeDropper}}
+                                        <button type="button" class="wc-action-btn wc-eyedropper-btn" data-action="sampleScreenColor" title="{{localize 'IonriftWaterline.studio.sampleColorMapTitle'}}">
+                                            <i class="fas fa-eye-dropper"></i>
+                                            <span>{{localize 'IonriftWaterline.studio.sampleMapBtn'}}</span>
+                                        </button>
+                                        {{/if}}
+                                        <div class="wc-color-hex-field-wrap" title="{{localize 'IonriftWaterline.studio.hexFieldTitle'}}">
+                                            <span class="wc-color-hex-prefix">#</span>
+                                            <input type="text" name="colorOverrideHex" class="wc-color-hex-input ws-color-hex-input" value="{{colorOverrideHex}}" placeholder="0D2E4D" maxlength="6" spellcheck="false" />
+                                        </div>
+                                        <div class="wc-color-status-pill {{#if fx.autoColor}}status-auto{{else}}status-override{{/if}}">
+                                            {{#if fx.autoColor}}
+                                            <i class="fas fa-eye"></i> <span>{{localize 'IonriftWaterline.studio.autoTintPill'}}</span>
+                                            {{else}}
+                                            <i class="fas fa-palette"></i> <span>{{localize 'IonriftWaterline.studio.customTintPill'}}</span>
+                                            {{/if}}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Sub-Tab 3: Spatial Sound Emitters -->
+                            <div class="wc-inspector-pane {{#unless (eq inspectorTab 'audio')}}hidden{{/unless}}" data-inspector-pane="audio">
+                                <div class="wc-audio-card {{#unless fx.ambientAudio}}is-muted{{/unless}}" aria-label="{{localize 'IonriftWaterline.audio.heading'}}">
+                                    <div class="wc-color-card-header wc-audio-card-header">
+                                        <div class="wc-color-card-title">
+                                            {{#if fx.ambientAudio}}
+                                            <span class="wc-audio-plan-pill" title="{{localize 'IonriftWaterline.audio.planTooltip'}}">
+                                                {{#if (eq audioPlan.emitterCount 1)}}{{localize 'IonriftWaterline.audio.planSummarySingle' reach=audioPlan.reachDistance units=audioPlan.gridUnits}}{{else}}{{localize 'IonriftWaterline.audio.planSummary' count=audioPlan.emitterCount reach=audioPlan.reachDistance units=audioPlan.gridUnits}}{{/if}}
+                                            </span>
+                                            {{else}}
+                                            <span class="wc-audio-muted-label"><i class="fas fa-volume-mute"></i> {{localize 'IonriftWaterline.audio.mutedSummary'}}</span>
+                                            {{/if}}
+                                        </div>
+                                        <label class="wc-color-auto-toggle" title="{{localize 'IonriftWaterline.audio.enableTooltip'}}">
+                                            <input type="checkbox" name="ambientAudio" {{#if fx.ambientAudio}}checked{{/if}} />
+                                            <span>{{localize 'IonriftWaterline.audio.enableLabel'}}</span>
+                                        </label>
+                                    </div>
+
+                                    <div class="wc-audio-controls-body">
+                                        <div class="wc-audio-top-row">
+                                            <div class="wc-audio-profile-col">
+                                                <label title="{{localize 'IonriftWaterline.audio.profileTooltip'}}">{{localize 'IonriftWaterline.audio.profileLabel'}}</label>
+                                                <select name="ambientProfile" class="ionrift-select">
+                                                    <option value="auto" {{#if isAutoAudioProfile}}selected{{/if}}>{{autoProfileLabel}}</option>
+                                                    {{#each audioProfilesList as |prof|}}
+                                                    <option value="{{prof.key}}" {{#if prof.selected}}selected{{/if}}>{{prof.label}}</option>
+                                                    {{/each}}
+                                                </select>
+                                            </div>
+
+                                            <div class="wc-audio-actions-col">
+                                                <button type="button" class="wc-action-btn wc-audio-preview-btn {{#if showAudioPreview}}active{{/if}}" data-action="toggleAudioPreview" title="{{localize 'IonriftWaterline.audio.previewTooltip'}}">
+                                                    <i class="fas fa-bullseye"></i>
+                                                    <span>{{localize 'IonriftWaterline.audio.previewBtn'}}</span>
+                                                </button>
+                                                {{#if hasActiveZone}}
+                                                <button type="button" class="wc-action-btn wc-audio-reseed-btn" data-action="reseedWaterAudio" title="{{localize 'IonriftWaterline.audio.reseedTooltip'}}">
+                                                    <i class="fas fa-sync-alt"></i>
+                                                    <span>{{localize 'IonriftWaterline.audio.reseedBtn'}}</span>
+                                                </button>
+                                                {{/if}}
+                                            </div>
+                                        </div>
+
+                                        <div class="wc-audio-bottom-row">
+                                            <div class="wc-audio-reach-col">
+                                                <label title="{{localize 'IonriftWaterline.audio.reachTooltip'}}">{{localize 'IonriftWaterline.audio.reachLabel'}}</label>
+                                                <input type="range" name="ambientReachScale" min="0.5" max="2.0" step="0.1" value="{{fx.ambientReachScale}}" />
+                                                <span class="range-val">{{fx.ambientReachDisplay}}</span>
+                                            </div>
+
+                                            <label class="wc-audio-walls-toggle {{#if fx.ambientWalls}}walls-blocked{{/if}}" title="{{localize 'IonriftWaterline.audio.wallsTooltip'}}">
+                                                <input type="checkbox" name="ambientWalls" {{#if fx.ambientWalls}}checked{{/if}} />
+                                                <span class="wc-walls-label">{{localize 'IonriftWaterline.audio.wallsBlockedToggle'}}</span>
+                                            </label>
+                                        </div>
+
+                                        {{#if fx.ambientAudio}}
+                                        {{#unless isResonanceActive}}
+                                        <div class="wc-audio-status-note">
+                                            <i class="fas fa-info-circle"></i>
+                                            <span>{{localize 'IonriftWaterline.audio.resonanceInactiveHint'}}</span>
+                                        </div>
+                                        {{else}}
+                                        {{#unless isAudioBound}}
+                                        <div class="wc-audio-status-note is-warning">
+                                            <i class="fas fa-exclamation-triangle"></i>
+                                            <span>{{localize 'IonriftWaterline.audio.unboundHint' profile=audioPlan.profileLabel}}</span>
+                                            <button type="button" class="wc-action-btn wc-calibrate-btn" data-action="openResonanceCalibration" title="{{localize 'IonriftWaterline.audio.openCalibrationTitle'}}">
+                                                <i class="fas fa-sliders-h"></i>
+                                                <span>{{localize 'IonriftWaterline.audio.openCalibrationBtn'}}</span>
+                                            </button>
+                                        </div>
+                                        {{/unless}}
+                                        {{/unless}}
+                                        {{/if}}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Grounded Single-Row Save Footer -->
+                        {{#if hasActiveZone}}
+                        <div class="wc-footer-actions">
+                            <div class="wc-footer-batch-row ws-batch-sync-toggle">
+                                <label class="wc-batch-label" title="{{localize 'IonriftWaterline.studio.batchApplyTitle'}}">
+                                    <input type="checkbox" name="applyToAllSameArchetype" class="ws-batch-archetype-checkbox" {{#if applyToAllSameArchetype}}checked{{/if}} />
+                                    <span>{{{localize 'IonriftWaterline.studio.batchApplyLabel' label=activeArchetypeMeta.label}}}</span>
+                                </label>
+                            </div>
+                            <button type="button" class="cartograph-btn cartograph-btn-save-fx" data-action="saveWaterFX">
+                                <i class="fas fa-save"></i> {{localize 'IonriftWaterline.studio.saveToWaterbody'}}
+                            </button>
+                        </div>
+                        {{/if}}
+                    </div>
+                    {{else}}
+                    <!-- Right-Pane Onboarding Empty State -->
+                    <div class="wc-empty-onboarding">
+                        <div class="wc-onboarding-hero">
+                            <div class="wc-onboarding-emblem">
+                                <i class="fas fa-water"></i>
+                            </div>
+                            <h4>{{localize 'IonriftWaterline.deck.onboardingHeading'}}</h4>
+                            <p>{{localize 'IonriftWaterline.deck.onboardingBody'}}</p>
+                            {{#unless pickActive}}
+                            <button type="button" class="wc-onboarding-cta" data-action="togglePick" title="{{localize 'IonriftWaterline.deck.startSamplingTitle'}}">
+                                <i class="fas fa-magic"></i>
+                                <span>{{localize 'IonriftWaterline.deck.newWaterbodyBtn'}}</span>
+                            </button>
+                            {{/unless}}
+                        </div>
+
+                        {{#if unattachedRegions.length}}
+                        {{#unless regionPickActive}}
+                        <div class="wc-unattached-bar is-onboarding">
+                            <div class="wc-unattached-header">
+                                <i class="fas fa-draw-polygon" style="color: #38bdf8;"></i>
+                                <span class="wc-unattached-label">{{localize 'IonriftWaterline.deck.newSceneRegion'}}</span>
+                            </div>
+                            <div class="wc-unattached-row">
+                                <select class="ionrift-select wc-unattached-select" name="unattachedRegionSelect">
+                                    {{#each unattachedRegions as |ur|}}
+                                    <option value="{{ur.id}}" {{#if ur.isSelected}}selected{{/if}}>{{ur.name}} ({{#if ur.estimation}}{{ur.estimation.archetypeLabel}} &bull; {{/if}}{{localize 'IonriftWaterline.deck.pointsCount' count=ur.verts}})</option>
+                                    {{/each}}
+                                </select>
+                                <button type="button" class="wc-action-btn" data-action="adoptSceneRegion" title="{{localize 'IonriftWaterline.deck.adoptRegionTitle'}}">
+                                    <i class="fas fa-plus"></i> {{localize 'IonriftWaterline.deck.adoptRegionBtn'}}
+                                </button>
+                            </div>
+                        </div>
+                        {{/unless}}
+                        {{/if}}
+                    </div>
+                    {{/if}}
+
                 </div>
             </div>
-            {{/if}}
         </section>
 
         <!-- ========================================================= -->

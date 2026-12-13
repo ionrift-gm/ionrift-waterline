@@ -78,6 +78,15 @@ Hooks.once('init', async () => {
         restricted: true   // GM only -- players see the effect but cannot adjust it
     });
 
+    game.settings.register(MODULE_ID, 'autoSeedAmbientSounds', {
+        name: game.i18n.localize('IonriftWaterline.SettingsAutoSeedSounds'),
+        hint: game.i18n.localize('IonriftWaterline.SettingsAutoSeedSoundsHint'),
+        scope: 'world',
+        config: true,
+        type: Boolean,
+        default: true
+    });
+
     // ── Footer: SettingsLayout wires Discord, Wiki, and places debug last ─────
     const SettingsLayout = game.ionrift?.library?.SettingsLayout;
     SettingsLayout?.registerFooter(MODULE_ID, {
@@ -150,6 +159,7 @@ Hooks.on('canvasReady', async () => {
     WaterManager.init();
     await WaterManager.refreshAll();
     WakeManager.init();
+    WaterManager.notifyAudioPlanChanged(null);
 });
 
 Hooks.on('canvasTearDown', () => {
@@ -162,10 +172,14 @@ Hooks.on('canvasTearDown', () => {
 // ---------------------------------------------------------------
 // Region & Behavior Updates: Re-render water when anything changes
 // ---------------------------------------------------------------
-Hooks.on('updateRegion', (_regionDoc, changes) => {
+Hooks.on('updateRegion', (regionDoc, changes) => {
     const app = WaterlineStudioApp._instance;
-    if (app?.isSavingFX) return;
     const isGeometryChange = Boolean(changes?.shapes || changes?.flags?.[MODULE_ID]?.holes);
+    const isElevationChange = Boolean(changes?.elevation !== undefined || changes?.levels !== undefined);
+    if (isGeometryChange || isElevationChange) {
+        WaterManager.notifyAudioPlanChanged(regionDoc?.id ?? null);
+    }
+    if (app?.isSavingFX) return;
     if (isGeometryChange) {
         WaterManager.debouncedRefresh();
     }
@@ -184,16 +198,27 @@ Hooks.on('createRegion', (regionDoc) => {
         app.render();
     }
 });
-Hooks.on('deleteRegion', () => {
+Hooks.on('deleteRegion', (regionDoc) => {
     WaterManager.debouncedRefresh();
+    WaterManager.notifyAudioPlanChanged(regionDoc?.id ?? null);
     WaterlineStudioApp._instance?.render();
 });
 Hooks.on('refreshRegion', (placeable) => WaterlineStudioApp.onRefreshRegion(placeable));
 
 // Behavior CRUD
-Hooks.on('createRegionBehavior', () => WaterManager.debouncedRefresh());
+Hooks.on('createRegionBehavior', (behaviorDoc) => {
+    WaterManager.debouncedRefresh();
+    if (behaviorDoc?.type === `${MODULE_ID}.waterFX`) {
+        WaterManager.notifyAudioPlanChanged(behaviorDoc.parent?.id ?? null);
+    }
+});
 Hooks.on('updateRegionBehavior', (behaviorDoc, changes) => WaterManager.onUpdateBehavior(behaviorDoc, changes));
-Hooks.on('deleteRegionBehavior', () => WaterManager.debouncedRefresh());
+Hooks.on('deleteRegionBehavior', (behaviorDoc) => {
+    WaterManager.debouncedRefresh();
+    if (behaviorDoc?.type === `${MODULE_ID}.waterFX`) {
+        WaterManager.notifyAudioPlanChanged(behaviorDoc.parent?.id ?? null);
+    }
+});
 
 // ---------------------------------------------------------------
 // Canvas Region Selection: Sync active region in Waterline Studio

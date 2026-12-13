@@ -1,6 +1,6 @@
 import { WaterShapeEstimator } from '../WaterShapeEstimator.js';
 import { MapBorderDetector } from '../MapBorderDetector.js';
-import { WATER_ARCHETYPES, WATER_PRESETS, WaterManager } from '../WaterManager.js';
+import { WATER_ARCHETYPES, WATER_PRESETS, WaterManager, WaterEmitterSeeder } from '../WaterManager.js';
 import { RasterContourTracer } from './RasterContourTracer.js';
 import { MODULE_ID } from '../../data/moduleId.js';
 
@@ -124,7 +124,13 @@ export const waterDetectorRegionBridgeMethods = {
                         sunGlint: Number.isFinite(fx.sunGlint) ? fx.sunGlint : (preset.sunGlint ?? 0.3),
                         spindriftWake: Boolean(fx.spindriftWake ?? preset.spindriftWake),
                         crestBound: Boolean(fx.crestBound ?? preset.crestBound),
-                        colorOverride
+                        colorOverride,
+                        ambientAudio: typeof fx.ambientAudio === 'boolean'
+                            ? fx.ambientAudio
+                            : WaterEmitterSeeder.getDefaultAmbientEnabled(archetype),
+                        ambientProfile: (typeof fx.ambientProfile === 'string' && fx.ambientProfile) ? fx.ambientProfile : 'auto',
+                        ambientWalls: Boolean(fx.ambientWalls ?? false),
+                        ambientReachScale: Number.isFinite(fx.ambientReachScale) ? fx.ambientReachScale : 1.0
                     }
                 }]);
             }

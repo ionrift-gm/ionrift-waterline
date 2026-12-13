@@ -1,4 +1,5 @@
 import { WATER_ARCHETYPES, WATER_PRESETS } from './WaterPresets.js';
+import { WATER_SOUND_PROFILES } from './WaterEmitterSeeder.js';
 
 /**
  * Custom RegionBehaviorType for animated water overlay.
@@ -43,7 +44,20 @@ export class WaterBehaviorType extends foundry.data.regionBehaviors.RegionBehavi
                     Object.entries(WATER_PRESETS).map(([k, v]) => [k, v.label])
                 )
             }),
-            colorOverride: new fields.StringField({ initial: '',       label: game.i18n.localize('IonriftWaterline.behavior.colorOverride') })
+            colorOverride:     new fields.StringField({ initial: '',       label: game.i18n.localize('IonriftWaterline.behavior.colorOverride') }),
+            ambientAudio:      new fields.BooleanField({ initial: false,   label: game.i18n.localize('IonriftWaterline.behavior.ambientAudio') }),
+            ambientProfile:    new fields.StringField({
+                initial: 'auto',
+                label: game.i18n.localize('IonriftWaterline.behavior.ambientProfile'),
+                choices: {
+                    auto: game.i18n.localize('IonriftWaterline.audio.profiles.auto'),
+                    ...Object.fromEntries(
+                        Object.entries(WATER_SOUND_PROFILES).map(([k, v]) => [k, v.label])
+                    )
+                }
+            }),
+            ambientWalls:      new fields.BooleanField({ initial: false,   label: game.i18n.localize('IonriftWaterline.behavior.ambientWalls') }),
+            ambientReachScale: new fields.NumberField({ initial: 1.0, min: 0.5, max: 2.0, step: 0.1, label: game.i18n.localize('IonriftWaterline.behavior.ambientReachScale') })
         };
     }
 

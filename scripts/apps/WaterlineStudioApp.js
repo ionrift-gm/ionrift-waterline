@@ -1,5 +1,5 @@
 import { WaterSamplingController } from '../controllers/WaterSamplingController.js';
-import { WATER_ARCHETYPES, WaterManager } from '../water/WaterManager.js';
+import { WATER_ARCHETYPES, WATER_SOUND_PROFILES, WaterEmitterSeeder, WaterManager } from '../water/WaterManager.js';
 import { WaterShapeEstimator } from '../water/WaterShapeEstimator.js';
 import { MODULE_ID } from '../data/moduleId.js';
 import { studioEventWiringMethods } from './studio/StudioEventWiring.js';
@@ -34,6 +34,12 @@ export class WaterlineStudioApp extends foundry.applications.api.ApplicationV2 {
     _cancelColorSampler = null;
     _regionPickClickHandler = null;
     _regionPickKeyHandler = null;
+    showAudioPreview = false;
+    _audioPreviewPinned = false;
+    _audioPreviewGfx = null;
+    _lastIsAudioBound = false;
+    _manualCandidateAudioChoice = false;
+    inspectorTab = 'surface';
 
     /** @type {object} Current water animation FX parameters */
     fx = {
@@ -59,7 +65,11 @@ export class WaterlineStudioApp extends foundry.applications.api.ApplicationV2 {
         spindriftWake: false,
         crestBound: false,
         colorOverride: '#0d2e4d',
-        autoColor: true
+        autoColor: true,
+        ambientAudio: false,
+        ambientProfile: 'auto',
+        ambientWalls: false,
+        ambientReachScale: 1.0
     };
 
     static DEFAULT_OPTIONS = {
@@ -70,7 +80,7 @@ export class WaterlineStudioApp extends foundry.applications.api.ApplicationV2 {
             icon: 'fas fa-water',
             resizable: true
         },
-        position: { width: 580, height: 'auto' },
+        position: { width: 748, height: 'auto' },
         classes: ['ionrift-window', 'waterline-studio-dialog']
     };
 
@@ -205,10 +215,12 @@ export class WaterlineStudioApp extends foundry.applications.api.ApplicationV2 {
         this.sampler?.cleanup();
         this._stopRegionPick();
         this._cancelColorSampler?.();
+        this._clearAudioPreviewOverlay();
     }
 
     /** @override */
     _onClose(_options) {
+        this._clearAudioPreviewOverlay();
         WaterlineStudioApp._instance = null;
         WaterlineStudioApp.syncRegionOverlays(false);
     }
@@ -285,6 +297,14 @@ export class WaterlineStudioApp extends foundry.applications.api.ApplicationV2 {
         this.fx.sunGlint = Number.isFinite(this.fx.sunGlint) ? this.fx.sunGlint : 0.6;
         this.fx.spindriftWake = Boolean(this.fx.spindriftWake);
         this.fx.crestBound = Boolean(this.fx.crestBound);
+        this.fx.ambientAudio = Boolean(this.fx.ambientAudio);
+        this.fx.ambientWalls = Boolean(this.fx.ambientWalls);
+        this.fx.ambientProfile = (typeof this.fx.ambientProfile === 'string' && this.fx.ambientProfile)
+            ? this.fx.ambientProfile
+            : 'auto';
+        this.fx.ambientReachScale = Number.isFinite(this.fx.ambientReachScale)
+            ? Math.min(2.0, Math.max(0.5, this.fx.ambientReachScale))
+            : 1.0;
 
         const heroSliders = this.#buildHeroSliders(this.activeArchetype, this.fx);
         const hasDirection = heroSliders.some(s => s.isDirection);
@@ -296,8 +316,42 @@ export class WaterlineStudioApp extends foundry.applications.api.ApplicationV2 {
             ? game.i18n.format('IonriftWaterline.studio.previewCandidate', { label: activeArchMeta.label })
             : (activeZone?.name || game.i18n.localize('IonriftWaterline.studio.fallbackWaterbody'));
 
+        const audioPlan = this._computeActiveAudioPlan(activeZone, isConfiguringCandidate);
+        const autoResolvedKey = WaterEmitterSeeder.resolveProfileKey({
+            ...this.fx,
+            archetype: this.activeArchetype,
+            waterType: this.activePreset,
+            ambientProfile: 'auto'
+        });
+        const autoProfileLabel = game.i18n.format('IonriftWaterline.audio.autoProfileOption', {
+            label: WATER_SOUND_PROFILES[autoResolvedKey]?.label ?? WATER_SOUND_PROFILES.river.label
+        });
+        const audioProfilesList = Object.values(WATER_SOUND_PROFILES).map(p => ({
+            key: p.key,
+            label: p.label,
+            selected: this.fx.ambientProfile === p.key
+        }));
+        const isResonanceActive = Boolean(game.modules?.get?.('ionrift-resonance')?.active);
+        const resResolver = game.ionrift?.resonance?.handler?.resolver ?? game.ionrift?.handler?.resolver;
+        const resolvedAudioPath = (isResonanceActive && audioPlan?.soundKey && typeof resResolver?.resolveKey === 'function')
+            ? resResolver.resolveKey(audioPlan.soundKey)
+            : null;
+        const isAudioBound = Boolean(resolvedAudioPath && resolvedAudioPath !== '__MUTED__');
+        this._lastIsAudioBound = isAudioBound;
+
+        if (!['surface', 'color', 'audio'].includes(this.inspectorTab)) {
+            this.inspectorTab = 'surface';
+        }
+
+        if (this.activeTab === 'water' && this.showAudioPreview && showFXControls) {
+            this._refreshAudioPreviewOverlay(audioPlan);
+        } else {
+            this._clearAudioPreviewOverlay();
+        }
+
         return {
             activeTab: this.activeTab,
+            inspectorTab: this.inspectorTab,
             zones,
             unattachedRegions,
             activeRegionId: this.activeRegionId,
@@ -326,7 +380,25 @@ export class WaterlineStudioApp extends foundry.applications.api.ApplicationV2 {
             editingRegionName: this.sampler.editingRegionId ? (canvas.scene?.regions?.get(this.sampler.editingRegionId)?.name || game.i18n.localize('IonriftWaterline.studio.fallbackWaterbody')) : null,
             hasEyeDropper: typeof window !== 'undefined' && ('EyeDropper' in window || Boolean(globalThis.canvas?.ready)),
             colorOverrideHex: (this.fx.colorOverride || '#0d2e4d').replace('#', '').toUpperCase(),
-            fx: { ...this.fx, colorOverride: this.fx.colorOverride || '#0d2e4d' },
+            fx: {
+                ...this.fx,
+                colorOverride: this.fx.colorOverride || '#0d2e4d',
+                ambientReachDisplay: `${this.fx.ambientReachScale.toFixed(1)}x`
+            },
+            audioPlan: {
+                emitterCount: audioPlan?.emitters?.length ?? 0,
+                reachDistance: Math.round(audioPlan?.reachDistance ?? 0),
+                gridUnits: audioPlan?.gridUnits ?? 'ft',
+                profileLabel: audioPlan?.profileLabel ?? '',
+                soundKey: audioPlan?.soundKey ?? ''
+            },
+            autoProfileLabel,
+            isAutoAudioProfile: this.fx.ambientProfile === 'auto',
+            audioProfilesList,
+            showAudioPreview: this.showAudioPreview,
+            isResonanceActive,
+            isAudioBound,
+            showAudioUnboundIndicator: Boolean(this.fx.ambientAudio && (!isResonanceActive || !isAudioBound)),
             wake,
             wakePresets,
             activeWakePreset: this.activeWakePreset,
@@ -665,6 +737,9 @@ export class WaterlineStudioApp extends foundry.applications.api.ApplicationV2 {
 
         if (!this.activeRegionId && this.sampler?.candidate?.estimation) {
             this.sampler.candidate.estimation.flowAngle = this.fx.flowAngle;
+            if (this.showAudioPreview) {
+                this._refreshAudioPreviewOverlay(this._computeActiveAudioPlan(null, true));
+            }
             return;
         }
 
@@ -729,7 +804,153 @@ export class WaterlineStudioApp extends foundry.applications.api.ApplicationV2 {
         }
 
         WaterlineStudioApp.syncRegionOverlays(true);
+        if (this.showAudioPreview) {
+            this._refreshAudioPreviewOverlay();
+        }
         if (autoSave) this.#scheduleAutoSave();
+    }
+
+    _computeActiveAudioPlan(activeZone = null, isConfiguringCandidate = null) {
+        const creatingCandidate = isConfiguringCandidate !== null
+            ? isConfiguringCandidate
+            : Boolean(this.sampler?.isActive && !this.sampler?.editingRegionId && this.sampler?.candidate);
+        if (creatingCandidate && this.sampler?.candidate) {
+            return WaterEmitterSeeder.computePlanForCandidate(
+                this.sampler.candidate,
+                this.fx,
+                this.activeArchetype,
+                this.activePreset
+            );
+        }
+        if (this.sampler?.editingRegionId && this.sampler?.candidate) {
+            return WaterEmitterSeeder.computePlanForCandidate(
+                this.sampler.candidate,
+                this.fx,
+                this.activeArchetype,
+                this.activePreset
+            );
+        }
+        const region = activeZone?.region ?? (this.activeRegionId ? canvas.scene?.regions?.get(this.activeRegionId) : null);
+        if (!region) return null;
+        return WaterEmitterSeeder.computePlanForRegion(region, canvas?.dimensions ?? null, {
+            ...this.fx,
+            archetype: this.activeArchetype,
+            waterType: this.activePreset
+        });
+    }
+
+    _refreshAudioPreviewOverlay(plan = null) {
+        if (!this.showAudioPreview || !canvas?.ready || typeof PIXI === 'undefined' || !PIXI.Graphics) {
+            this._clearAudioPreviewOverlay();
+            return;
+        }
+        const activePlan = plan ?? this._computeActiveAudioPlan();
+        const emitters = activePlan?.emitters ?? [];
+        if (!emitters.length) {
+            this._clearAudioPreviewOverlay();
+            return;
+        }
+
+        if (!this._audioPreviewGfx || this._audioPreviewGfx._destroyed) {
+            this._audioPreviewGfx = new PIXI.Graphics();
+            this._audioPreviewGfx.eventMode = 'none';
+            const targetLayer = canvas.controls ?? canvas.interface ?? canvas.stage;
+            targetLayer?.addChild?.(this._audioPreviewGfx);
+        }
+
+        const gfx = this._audioPreviewGfx;
+        gfx.clear();
+
+        const isEnabled = Boolean(this.fx.ambientAudio);
+        const isBound = Boolean(this._lastIsAudioBound);
+        const ringColor = isEnabled ? 0x38bdf8 : 0x94a3b8;
+        const shoreColor = isEnabled ? 0x7dd3fc : 0x94a3b8;
+        const pinAccent = !isEnabled ? 0x64748b : (isBound ? 0x38bdf8 : 0xf59e0b);
+        const fillAlpha = isEnabled ? 0.065 : 0.025;
+        const lineAlpha = isEnabled ? 0.72 : 0.35;
+
+        // 1. Soft audible reach field fills
+        for (const em of emitters) {
+            gfx.lineStyle(0);
+            gfx.beginFill(ringColor, fillAlpha);
+            gfx.drawCircle(em.x, em.y, em.radiusPx);
+            gfx.endFill();
+        }
+
+        // 2. Water's-edge shoreline contour so reach past the water edge is directly visible
+        const drawClosedRing = (pts, strokeColor, strokeAlpha, width = 1.75) => {
+            if (!Array.isArray(pts) || pts.length < 6 || typeof gfx.moveTo !== 'function') return;
+            gfx.lineStyle(width, strokeColor, strokeAlpha);
+            gfx.moveTo(pts[0], pts[1]);
+            for (let i = 2; i < pts.length; i += 2) {
+                gfx.lineTo(pts[i], pts[i + 1]);
+            }
+            gfx.lineTo(pts[0], pts[1]);
+        };
+        for (const poly of (activePlan?.polygons ?? [])) {
+            drawClosedRing(poly.points, shoreColor, isEnabled ? 0.62 : 0.30, 1.75);
+            if (Array.isArray(poly.holes)) {
+                for (const hole of poly.holes) {
+                    drawClosedRing(hole, shoreColor, isEnabled ? 0.55 : 0.25, 1.5);
+                }
+            }
+        }
+
+        // 3. Crisp outer audible reach boundary circles
+        for (const em of emitters) {
+            gfx.lineStyle(2, ringColor, lineAlpha);
+            gfx.drawCircle(em.x, em.y, em.radiusPx);
+        }
+
+        // 4. Native-style speaker emitter medallions along the waterbody
+        for (const em of emitters) {
+            gfx.lineStyle(2, pinAccent, 0.95);
+            gfx.beginFill(0x0f0c1b, 0.92);
+            gfx.drawCircle(em.x, em.y, 11.5);
+            gfx.endFill();
+
+            if (typeof gfx.drawPolygon === 'function') {
+                const glyphColor = isEnabled ? 0xffffff : 0x94a3b8;
+                gfx.lineStyle(0);
+                gfx.beginFill(glyphColor, 0.95);
+                gfx.drawPolygon([
+                    em.x - 5.2, em.y - 2.0,
+                    em.x - 2.6, em.y - 2.0,
+                    em.x + 0.6, em.y - 5.0,
+                    em.x + 0.6, em.y + 5.0,
+                    em.x - 2.6, em.y + 2.0,
+                    em.x - 5.2, em.y + 2.0
+                ]);
+                gfx.endFill();
+
+                if (isEnabled && typeof gfx.arc === 'function' && typeof gfx.moveTo === 'function') {
+                    const a0 = -0.65;
+                    const a1 = 0.65;
+                    const cx = em.x + 1.0;
+                    const cy = em.y;
+                    gfx.lineStyle(1.5, pinAccent, 0.95);
+                    gfx.moveTo(cx + Math.cos(a0) * 3.4, cy + Math.sin(a0) * 3.4);
+                    gfx.arc(cx, cy, 3.4, a0, a1);
+                    gfx.moveTo(cx + Math.cos(a0) * 6.0, cy + Math.sin(a0) * 6.0);
+                    gfx.arc(cx, cy, 6.0, a0, a1);
+                }
+            } else {
+                gfx.lineStyle(1.5, 0xffffff, 0.9);
+                gfx.beginFill(pinAccent, 0.95);
+                gfx.drawCircle(em.x, em.y, 5);
+                gfx.endFill();
+            }
+        }
+    }
+
+    _clearAudioPreviewOverlay() {
+        if (this._audioPreviewGfx) {
+            if (this._audioPreviewGfx.parent) {
+                this._audioPreviewGfx.parent.removeChild(this._audioPreviewGfx);
+            }
+            try { this._audioPreviewGfx.destroy(); } catch { /* ignore */ }
+            this._audioPreviewGfx = null;
+        }
     }
 
     _flushAutoSave() {
@@ -805,7 +1026,11 @@ export class WaterlineStudioApp extends foundry.applications.api.ApplicationV2 {
             sunGlint: this.fx.sunGlint,
             spindriftWake: this.fx.spindriftWake,
             crestBound: this.fx.crestBound,
-            colorOverride
+            colorOverride,
+            ambientAudio: Boolean(this.fx.ambientAudio),
+            ambientProfile: this.fx.ambientProfile || 'auto',
+            ambientWalls: Boolean(this.fx.ambientWalls),
+            ambientReachScale: Number.isFinite(this.fx.ambientReachScale) ? this.fx.ambientReachScale : 1.0
         };
 
         const targetRegions = [activeRegion];

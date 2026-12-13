@@ -1,15 +1,7 @@
-<div class="wc-hero-controls ionrift-card">
-    <div class="wc-hero-header">
-        <h4>
-            <i class="{{activeArchetypeMeta.icon}}" style="color: {{activeArchetypeMeta.accentColor}};"></i>
-            {{localize 'IonriftWaterline.studio.archetypeControlsHeading' label=activeArchetypeMeta.label}}
-        </h4>
-        <span class="wc-hero-hint">{{activeArchetypeMeta.description}}</span>
-    </div>
-
+<div class="wc-hero-controls" aria-label="{{localize 'IonriftWaterline.studio.archetypeControlsHeading' label=activeArchetypeMeta.label}}">
     <div class="wc-hero-sliders-body">
         {{#if hasDirection}}
-        <!-- Directional Archetypes: Sliders on Left, Directional Arrow Dial on Right -->
+        <!-- Directional Archetypes: Sliders on Left, Top-Aligned Directional Arrow Dial on Right -->
         <div class="wc-hero-split-wrap wc-river-hero-wrap">
             <div class="wc-hero-sliders-col wc-river-sliders-col">
                 {{#each heroSliders as |slider|}}

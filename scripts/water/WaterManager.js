@@ -8,9 +8,11 @@ import { WATER_ARCHETYPES, WATER_PRESETS } from './WaterPresets.js';
 import { WaterBehaviorType } from './WaterBehaviorType.js';
 import { WaterColorSampler } from './WaterColorSampler.js';
 import { WaterTokenPolicy } from './WaterTokenPolicy.js';
+import { WATER_SOUND_PROFILES, WaterEmitterSeeder } from './WaterEmitterSeeder.js';
+import { WaterEmitterSync } from './WaterEmitterSync.js';
 import { createWaterTuneApi, registerBehaviorSheetHook } from './WaterTuneApi.js';
 
-export { WATER_ARCHETYPES, WATER_PRESETS, WaterBehaviorType, WaterTokenPolicy };
+export { WATER_ARCHETYPES, WATER_PRESETS, WATER_SOUND_PROFILES, WaterBehaviorType, WaterTokenPolicy, WaterEmitterSeeder, WaterEmitterSync };
 
 /**
  * Manages water FX overlays using PIXI.Mesh + custom shaders.
@@ -25,6 +27,18 @@ export class WaterManager {
 
     /** @type {number|null} Debounce timer for hook-triggered refreshes */
     static #refreshTimer = null;
+
+    /** @type {number|null} Debounce timer for audio emitter plan notifications */
+    static #audioNotifyTimer = null;
+
+    /** @type {Set<string>|null} Pending region IDs for debounced audio plan sync (null = full scene) */
+    static #pendingAudioRegions = new Set();
+
+    /** @type {boolean} Whether a full-scene audio sync was queued during debounce */
+    static #pendingFullAudioSync = false;
+
+    /** @type {boolean} Set true when Ionrift Resonance takes ownership of scene AmbientSound reconciliation */
+    static externalEmitterSyncActive = false;
 
     /** @type {number} Incremented on every full rebuild; stale async renders check it and bail */
     static #generation = 0;
@@ -249,6 +263,97 @@ export class WaterManager {
                 mesh.setWaterColor(mesh.baseSampledColor);
             }
         }
+
+        WaterManager.notifyAudioPlanChanged(regionDoc.id);
+    }
+
+    /**
+     * Compute the spatial AmbientSound emitter plan for a single Waterline RegionDocument.
+     * @param {RegionDocument} regionDoc
+     * @param {object|null} [overrideSystem=null]
+     * @returns {object|null}
+     */
+    static getEmitterPlan(regionDoc, overrideSystem = null) {
+        return WaterEmitterSeeder.computePlanForRegion(regionDoc, canvas?.dimensions ?? null, overrideSystem);
+    }
+
+    /**
+     * Compute spatial AmbientSound emitter plans for all configured Waterline regions on a scene.
+     * @param {Scene} [scene=canvas?.scene]
+     * @returns {Array<object>}
+     */
+    static getAllEmitterPlans(scene = canvas?.scene) {
+        if (!scene) return [];
+        const regions = Array.from(scene.regions?.values?.() ?? scene.regions?.contents ?? scene.regions ?? []);
+        const plans = [];
+        for (const regionDoc of regions) {
+            if (!WaterManager.#getWaterConfig(regionDoc)) continue;
+            const plan = WaterEmitterSeeder.computePlanForRegion(regionDoc, scene.dimensions ?? canvas?.dimensions ?? null);
+            if (plan) plans.push(plan);
+        }
+        return plans;
+    }
+
+    /**
+     * Notify listeners (such as Ionrift Resonance) that waterbody spatial audio plans changed.
+     * Coalesces rapid updates within 80ms so interactive edits do not spam embedded document writes.
+     * @param {string|null} [regionId=null] - Specific region ID, or null for a full scene reconciliation
+     * @param {{ immediate?: boolean, forceReseed?: boolean }} [options={}]
+     */
+    static notifyAudioPlanChanged(regionId = null, options = {}) {
+        const fire = (targetRegionId, forceReseed = false) => {
+            const scene = canvas?.scene ?? null;
+            try {
+                Hooks?.callAll?.(`${MODULE_ID}.audioPlanChanged`, {
+                    scene,
+                    regionId: targetRegionId,
+                    forceReseed
+                });
+            } catch (err) {
+                console.warn('Waterline | Error notifying audioPlanChanged:', err);
+            }
+            const resonanceActive = Boolean(
+                WaterManager.externalEmitterSyncActive
+                || globalThis.game?.modules?.get?.('ionrift-resonance')?.active
+            );
+            if (!resonanceActive && scene) {
+                void WaterEmitterSync.reconcile({
+                    scene,
+                    regionId: targetRegionId,
+                    forceReseed,
+                    getEmitterPlan: (reg) => WaterManager.getEmitterPlan(reg)
+                });
+            }
+        };
+
+        if (options.immediate) {
+            if (WaterManager.#audioNotifyTimer) {
+                clearTimeout(WaterManager.#audioNotifyTimer);
+                WaterManager.#audioNotifyTimer = null;
+            }
+            WaterManager.#pendingAudioRegions.clear();
+            WaterManager.#pendingFullAudioSync = false;
+            fire(regionId, Boolean(options.forceReseed));
+            return;
+        }
+
+        if (!regionId) {
+            WaterManager.#pendingFullAudioSync = true;
+        } else {
+            WaterManager.#pendingAudioRegions.add(regionId);
+        }
+
+        if (WaterManager.#audioNotifyTimer) clearTimeout(WaterManager.#audioNotifyTimer);
+        WaterManager.#audioNotifyTimer = setTimeout(() => {
+            WaterManager.#audioNotifyTimer = null;
+            const full = WaterManager.#pendingFullAudioSync || WaterManager.#pendingAudioRegions.size > 1;
+            const singleId = (!full && WaterManager.#pendingAudioRegions.size === 1)
+                ? Array.from(WaterManager.#pendingAudioRegions)[0]
+                : null;
+            WaterManager.#pendingAudioRegions.clear();
+            WaterManager.#pendingFullAudioSync = false;
+            fire(singleId, false);
+        }, 80);
     }
 
     static #getWaterConfig(regionDoc) {

@@ -1,4 +1,5 @@
 import { WakeTuning } from '../../water/WakeTuning.js';
+import { WaterManager } from '../../water/WaterManager.js';
 import { MODULE_ID } from '../../data/moduleId.js';
 
 /**
@@ -35,6 +36,7 @@ export const studioEventWiringMethods = {
         // Pick mode toggle ("New Waterbody")
         root.querySelector('[data-action="togglePick"]')?.addEventListener('click', () => {
             if (this.sampler.isActive || this.sampler.editingRegionId) {
+                this._manualCandidateAudioChoice = false;
                 this.sampler.discardCandidate();
                 this.sampler.stop();
                 if (!this.activeRegionId && this._previousRegionId) {
@@ -52,6 +54,7 @@ export const studioEventWiringMethods = {
                 this.activeRegionId = null;
                 this.hasUnsavedChanges = false;
                 this.applyToAllSameArchetype = false;
+                this._manualCandidateAudioChoice = false;
                 this.sampler.start(
                     { tolerance: this.sampler.tolerance, smoothing: this.sampler.smoothing },
                     {
@@ -94,6 +97,7 @@ export const studioEventWiringMethods = {
             const region = await this.sampler.acceptCandidate(undefined, creationOverrides);
             this.sampler.stop();
             this._previousRegionId = null;
+            this._manualCandidateAudioChoice = false;
             if (region) {
                 this.activeRegionId = region.id;
                 this._scrollActiveIntoView = true;
@@ -105,12 +109,14 @@ export const studioEventWiringMethods = {
                     this._loadActiveRegionFX(region.id);
                 }
                 this._liveUpdateFX(false);
+                WaterManager.notifyAudioPlanChanged(region.id, { immediate: true });
                 WaterlineStudioApp.syncRegionOverlays(true);
             }
             this.render();
         });
         root.querySelector('[data-action="discardCandidate"]')?.addEventListener('click', () => {
             const wasEditing = Boolean(this.sampler.editingRegionId);
+            this._manualCandidateAudioChoice = false;
             this.sampler.discardCandidate();
             if (wasEditing) {
                 this.sampler.stop();
@@ -155,6 +161,16 @@ export const studioEventWiringMethods = {
                 this._scrollActiveIntoView = true;
                 this._loadActiveRegionFX(regionId);
                 this.render();
+            });
+        });
+
+        // Toggle spatial audio emitters on a waterbody card
+        root.querySelectorAll('[data-action="toggleZoneAudio"]').forEach(btn => {
+            btn.addEventListener('click', async (ev) => {
+                ev.stopPropagation();
+                const regionId = btn.dataset.regionId;
+                if (!regionId) return;
+                await this._toggleRegionAudio(regionId);
             });
         });
 
@@ -260,35 +276,58 @@ export const studioEventWiringMethods = {
             });
         });
 
-        // In-place inline renaming on double click
+        // In-place inline renaming (double-click on row/header name OR click Rename button)
+        const startInlineRename = (nameSpan) => {
+            if (!nameSpan) return;
+            const regionId = nameSpan.dataset.regionId;
+            if (!regionId) return;
+            const currentName = nameSpan.textContent.trim();
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'wc-zone-name-input';
+            input.value = currentName;
+
+            let finished = false;
+            const commit = async () => {
+                if (finished) return;
+                finished = true;
+                const newName = input.value.trim();
+                input.replaceWith(nameSpan);
+                if (newName && newName !== currentName) {
+                    nameSpan.textContent = newName;
+                    await this._renameWaterRegion(regionId, newName);
+                    this.render();
+                }
+            };
+
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') { e.preventDefault(); void commit(); }
+                else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    finished = true;
+                    input.replaceWith(nameSpan);
+                }
+            });
+            input.addEventListener('blur', () => { void commit(); });
+
+            nameSpan.replaceWith(input);
+            input.focus();
+            input.select();
+        };
+
         root.querySelectorAll('.wc-zone-name').forEach(nameSpan => {
             nameSpan.addEventListener('dblclick', (ev) => {
                 ev.stopPropagation();
-                const regionId = nameSpan.dataset.regionId;
-                const currentName = nameSpan.textContent.trim();
-                const input = document.createElement('input');
-                input.type = 'text';
-                input.className = 'wc-zone-name-input';
-                input.value = currentName;
+                startInlineRename(nameSpan);
+            });
+        });
 
-                const commit = async () => {
-                    const newName = input.value.trim();
-                    if (newName && newName !== currentName) {
-                        await this._renameWaterRegion(regionId, newName);
-                        nameSpan.textContent = newName;
-                    }
-                    input.replaceWith(nameSpan);
-                };
-
-                input.addEventListener('keydown', (e) => {
-                    if (e.key === 'Enter') { e.preventDefault(); commit(); }
-                    else if (e.key === 'Escape') { e.preventDefault(); input.replaceWith(nameSpan); }
-                });
-                input.addEventListener('blur', commit);
-
-                nameSpan.replaceWith(input);
-                input.focus();
-                input.select();
+        root.querySelectorAll('[data-action="renameActiveZone"]').forEach(btn => {
+            btn.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                const targetSpan = root.querySelector('.wc-active-target-name.wc-zone-name')
+                    ?? root.querySelector(`.wc-entity-card.active .wc-zone-name`);
+                startInlineRename(targetSpan);
             });
         });
 
@@ -555,6 +594,142 @@ export const studioEventWiringMethods = {
                 });
             }
         }
+
+        // ── Segmented Inspector Sub-Tabs (Surface | Color | Spatial Sound) ──
+        root.querySelectorAll('[data-action="setInspectorTab"]').forEach(btn => {
+            btn.addEventListener('click', (ev) => {
+                const nextTab = ev.currentTarget?.dataset?.inspectorTab;
+                if (!nextTab || nextTab === this.inspectorTab) return;
+                this.inspectorTab = nextTab;
+
+                root.querySelectorAll('[data-action="setInspectorTab"]').forEach(el => {
+                    const active = el.dataset.inspectorTab === nextTab;
+                    el.classList.toggle('active', active);
+                    el.setAttribute('aria-selected', active ? 'true' : 'false');
+                });
+                root.querySelectorAll('[data-inspector-pane]').forEach(pane => {
+                    pane.classList.toggle('hidden', pane.dataset.inspectorPane !== nextTab);
+                });
+
+                if (nextTab === 'audio') {
+                    this.showAudioPreview = true;
+                    root.querySelector('.wc-audio-preview-btn')?.classList.add('active');
+                    this._refreshAudioPreviewOverlay();
+                } else if (!this._audioPreviewPinned) {
+                    this.showAudioPreview = false;
+                    root.querySelector('.wc-audio-preview-btn')?.classList.remove('active');
+                    this._clearAudioPreviewOverlay();
+                }
+            });
+        });
+
+        // ── Spatial Sound Emitters Controls ───────────────────────────────────
+        const ambientAudioCb = root.querySelector('input[name="ambientAudio"]');
+        if (ambientAudioCb) {
+            ambientAudioCb.addEventListener('change', (ev) => {
+                this.fx.ambientAudio = Boolean(ev.target.checked);
+                if (this.sampler?.isActive && !this.sampler?.editingRegionId) {
+                    this._manualCandidateAudioChoice = true;
+                }
+                if (this.fx.ambientAudio && this.inspectorTab === 'audio') {
+                    this.showAudioPreview = true;
+                }
+                this._liveUpdateFX();
+                this.render();
+            });
+        }
+
+        const ambientProfileSel = root.querySelector('select[name="ambientProfile"]');
+        if (ambientProfileSel) {
+            ambientProfileSel.addEventListener('change', (ev) => {
+                this.fx.ambientProfile = ev.target.value || 'auto';
+                if (this.sampler?.isActive && !this.sampler?.editingRegionId) {
+                    this._manualCandidateAudioChoice = true;
+                }
+                this._liveUpdateFX();
+                this.render();
+            });
+        }
+
+        const ambientWallsCb = root.querySelector('input[name="ambientWalls"]');
+        if (ambientWallsCb) {
+            ambientWallsCb.addEventListener('change', (ev) => {
+                this.fx.ambientWalls = Boolean(ev.target.checked);
+                if (this.sampler?.isActive && !this.sampler?.editingRegionId) {
+                    this._manualCandidateAudioChoice = true;
+                }
+                this._liveUpdateFX();
+                this.render();
+            });
+        }
+
+        const ambientReachInput = root.querySelector('input[name="ambientReachScale"]');
+        if (ambientReachInput) {
+            ambientReachInput.addEventListener('input', (ev) => {
+                const val = Math.min(2.0, Math.max(0.5, Number(ev.target.value) || 1.0));
+                this.fx.ambientReachScale = val;
+                if (this.sampler?.isActive && !this.sampler?.editingRegionId) {
+                    this._manualCandidateAudioChoice = true;
+                }
+                const display = ev.target.nextElementSibling;
+                if (display) display.textContent = `${val.toFixed(1)}x`;
+
+                const plan = this._computeActiveAudioPlan();
+                const planPill = root.querySelector('.wc-audio-plan-pill');
+                if (planPill && plan) {
+                    const count = plan.emitters?.length ?? 0;
+                    const reach = Math.round(plan.reachDistance ?? 0);
+                    const units = plan.gridUnits ?? 'ft';
+                    planPill.textContent = count === 1
+                        ? game.i18n.format('IonriftWaterline.audio.planSummarySingle', { reach, units })
+                        : game.i18n.format('IonriftWaterline.audio.planSummary', { count, reach, units });
+                }
+                const subtabBadge = root.querySelector('.wc-subtab-audio-badge');
+                if (subtabBadge && plan && this.fx.ambientAudio) {
+                    subtabBadge.textContent = String(plan.emitters?.length ?? 0);
+                }
+                if (!this.showAudioPreview) {
+                    this.showAudioPreview = true;
+                    root.querySelector('.wc-audio-preview-btn')?.classList.add('active');
+                }
+                this._refreshAudioPreviewOverlay(plan);
+                this._liveUpdateFX();
+            });
+        }
+
+        root.querySelector('[data-action="toggleAudioPreview"]')?.addEventListener('click', () => {
+            this.showAudioPreview = !this.showAudioPreview;
+            this._audioPreviewPinned = this.showAudioPreview;
+            if (this.showAudioPreview) {
+                this._refreshAudioPreviewOverlay();
+            } else {
+                this._clearAudioPreviewOverlay();
+            }
+            this.render();
+        });
+
+        root.querySelector('[data-action="openResonanceCalibration"]')?.addEventListener('click', () => {
+            const MenuCls = game.settings?.menus?.get?.('ionrift-resonance.soundConfigMenu')?.type;
+            if (MenuCls) {
+                new MenuCls().render(true);
+            }
+        });
+
+        root.querySelector('[data-action="reseedWaterAudio"]')?.addEventListener('click', async () => {
+            if (!this.activeRegionId) return;
+            if (this.hasUnsavedChanges) {
+                this._silentSave = true;
+                try { await this.saveActiveWaterbodyFX(); } finally { this._silentSave = false; }
+            }
+            WaterManager.notifyAudioPlanChanged(this.activeRegionId, { immediate: true, forceReseed: true });
+            if (this.showAudioPreview) {
+                this._refreshAudioPreviewOverlay();
+            }
+            const region = canvas.scene?.regions?.get(this.activeRegionId);
+            ui.notifications?.info(game.i18n.format('IonriftWaterline.audio.notifyReseeded', {
+                name: region?.name || game.i18n.localize('IonriftWaterline.studio.fallbackWaterbody')
+            }));
+        });
 
         // Save FX to active waterbody
         root.querySelector('[data-action="saveWaterFX"]')?.addEventListener('click', async () => {

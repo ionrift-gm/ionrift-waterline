@@ -282,12 +282,13 @@
 
 .waterline-studio-dialog.window-app,
 .waterline-studio-dialog {
-    background: rgba(15, 12, 27, 0.96) !important;
+    background: linear-gradient(180deg, rgba(19, 15, 34, 0.97) 0%, rgba(11, 9, 21, 0.98) 100%) !important;
     backdrop-filter: blur(14px);
-    border: 1px solid rgba(139, 92, 246, 0.35) !important;
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.9), 0 0 20px rgba(139, 92, 246, 0.15) !important;
+    border: 1px solid rgba(139, 92, 246, 0.38) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 18px 44px rgba(0, 0, 0, 0.92), 0 0 22px rgba(139, 92, 246, 0.14) !important;
     border-radius: 10px;
-    max-height: 85vh;
+    min-width: 700px;
+    max-height: min(88vh, 690px);
     display: flex !important;
     flex-direction: column !important;
 }
@@ -298,8 +299,8 @@
 
 .waterline-studio-dialog .window-content {
     background: transparent !important;
-    padding: 10px 12px 8px !important;
-    max-height: 760px !important;
+    padding: 12px 14px 12px !important;
+    max-height: 660px !important;
     display: flex !important;
     flex-direction: column !important;
     flex: 1 1 auto !important;
@@ -309,16 +310,29 @@
 
 .waterline-studio-dialog .window-header {
     background: rgba(255, 255, 255, 0.03) !important;
-    border-bottom: 1px solid rgba(139, 92, 246, 0.15) !important;
-    padding: 8px 12px !important;
+    border-bottom: 1px solid rgba(139, 92, 246, 0.18) !important;
+    padding: 8px 14px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
 }
 
-.waterline-studio-dialog .window-header .window-title {
+.waterline-studio-dialog .window-header .window-title,
+.waterline-studio-dialog .window-header h1.window-title {
+    flex: 1 1 auto !important;
+    max-width: none !important;
+    border-bottom: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
     font-size: 0.82rem !important;
     font-weight: 700 !important;
     letter-spacing: 0.06em !important;
     color: #ffffff !important;
     text-shadow: 0 0 8px rgba(139, 92, 246, 0.4) !important;
+}
+
+.waterline-studio-dialog .window-header > :not(.window-title) {
+    flex: 0 0 auto !important;
 }
 
 .waterline-studio-root {
@@ -338,14 +352,15 @@
     display: none !important;
 }
 
-/* Sleek Segmented Glass Tab Bar */
+/* Sleek Recessed Segmented Glass Tab Bar */
 .waterline-studio-root .waterline-tabs {
     display: flex !important;
-    gap: 3px !important;
-    background: rgba(0, 0, 0, 0.4) !important;
+    gap: 4px !important;
+    background: rgba(5, 4, 12, 0.90) !important;
     padding: 3px !important;
-    border-radius: 6px !important;
-    border: 1px solid rgba(155, 89, 182, 0.22) !important;
+    border-radius: 7px !important;
+    border: 1px solid rgba(167, 139, 250, 0.28) !important;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.78), 0 1px 0 rgba(255, 255, 255, 0.06) !important;
     margin-bottom: 10px !important;
     flex-shrink: 0 !important;
 }
@@ -357,30 +372,31 @@
     align-items: center !important;
     justify-content: center !important;
     gap: 6px !important;
-    padding: 6px 8px !important;
-    height: 28px !important;
-    font-size: 0.76rem !important;
+    padding: 0 10px !important;
+    height: 30px !important;
+    font-size: 0.77rem !important;
     font-weight: 600 !important;
-    color: rgba(226, 217, 243, 0.65) !important;
-    border-radius: 4px !important;
+    color: rgba(233, 226, 248, 0.84) !important;
+    background: rgba(255, 255, 255, 0.035) !important;
+    border-radius: 5px !important;
     cursor: pointer !important;
     white-space: nowrap !important;
     transition: all 0.15s ease !important;
-    border: 1px solid transparent !important;
+    border: 1px solid rgba(255, 255, 255, 0.06) !important;
     box-sizing: border-box !important;
 }
 
 .waterline-studio-root .waterline-tab-btn:hover {
     color: #ffffff !important;
-    background: rgba(155, 89, 182, 0.15) !important;
-    border-color: rgba(155, 89, 182, 0.3) !important;
+    background: rgba(139, 92, 246, 0.22) !important;
+    border-color: rgba(167, 139, 250, 0.42) !important;
 }
 
 .waterline-studio-root .waterline-tab-btn.active {
     color: #ffffff !important;
-    background: rgba(155, 89, 182, 0.25) !important;
-    border-color: rgba(155, 89, 182, 0.5) !important;
-    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.3) !important;
+    background: linear-gradient(180deg, rgba(139, 92, 246, 0.48), rgba(109, 40, 217, 0.34)) !important;
+    border-color: rgba(196, 181, 253, 0.68) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 2px 8px rgba(139, 92, 246, 0.28) !important;
     font-weight: 700 !important;
 }
 
@@ -393,15 +409,14 @@
     color: #ffffff !important;
 }
 
-/* Tab Content Scroll Container */
+/* Tab Content Container */
 .waterline-tab-body {
     flex: 1 1 auto !important;
     min-height: 0 !important;
-    max-height: 680px !important;
-    overflow-y: auto !important;
-    overflow-x: hidden !important;
-    padding-right: 6px !important;
-    padding-bottom: 8px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    padding: 0 !important;
 }
 
 .waterline-studio-root .wc-tab-buffer {
@@ -415,7 +430,21 @@
 .waterline-tab-body section.tab.active {
     display: flex !important;
     flex-direction: column !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+}
+
+.waterline-tab-body section.tab[data-tab="water"].active {
+    overflow: hidden !important;
+}
+
+.waterline-tab-body section.tab[data-tab="wake"].active {
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    padding-right: 6px !important;
     gap: 6px !important;
+    scrollbar-width: thin !important;
+    scrollbar-color: rgba(139, 92, 246, 0.5) rgba(10, 8, 20, 0.6) !important;
 }
 
 /* Neutralize harsh purple underlines (eradicating border soup) */
@@ -1177,6 +1206,25 @@
     background: rgba(56, 189, 248, 0.15) !important;
 }
 
+.waterline-studio-root .wc-card-btn-audio,
+.waterline-studio-root .wc-card-btn-audio:focus,
+.waterline-studio-root .wc-card-btn-audio:active {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.waterline-studio-root .wc-card-btn-audio.active {
+    color: #38bdf8 !important;
+    background: rgba(56, 189, 248, 0.18) !important;
+    outline: none !important;
+    box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.42) !important;
+}
+
+.waterline-studio-root .wc-card-btn-audio:hover {
+    color: #7dd3fc !important;
+    background: rgba(56, 189, 248, 0.24) !important;
+}
+
 /* 2. Archetype & Preset Selector */
 .waterline-studio-root .wc-archetype-bar {
     background: rgba(14, 11, 26, 0.6);
@@ -1312,6 +1360,110 @@
     padding: 0 6px;
 }
 
+/* Segmented Waterbody Inspector Sub-Tabs (Surface | Color | Spatial Sound) */
+.waterline-studio-root .wc-inspector-subtabs {
+    display: flex !important;
+    gap: 3px !important;
+    background: rgba(6, 5, 14, 0.65) !important;
+    padding: 3px !important;
+    margin-top: 2px !important;
+    border-radius: 6px !important;
+    border: 1px solid rgba(139, 92, 246, 0.22) !important;
+}
+
+.waterline-studio-root .wc-subtab-btn {
+    all: unset !important;
+    flex: 1 1 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    height: 25px !important;
+    padding: 0 8px !important;
+    font-size: 0.73rem !important;
+    font-weight: 600 !important;
+    color: rgba(226, 217, 243, 0.68) !important;
+    border-radius: 4px !important;
+    border: 1px solid transparent !important;
+    cursor: pointer !important;
+    white-space: nowrap !important;
+    box-sizing: border-box !important;
+    transition: all 0.14s ease !important;
+}
+
+.waterline-studio-root .wc-subtab-btn:hover {
+    color: #ffffff !important;
+    background: rgba(139, 92, 246, 0.14) !important;
+    border-color: rgba(139, 92, 246, 0.28) !important;
+}
+
+.waterline-studio-root .wc-subtab-btn.active {
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    background: rgba(139, 92, 246, 0.26) !important;
+    border-color: rgba(167, 139, 250, 0.52) !important;
+    box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35) !important;
+}
+
+.waterline-studio-root .wc-subtab-btn i {
+    font-size: 0.73rem !important;
+    color: #c4b5fd !important;
+}
+
+.waterline-studio-root .wc-subtab-btn.active i {
+    color: #ffffff !important;
+}
+
+.waterline-studio-root .wc-subtab-color-dot {
+    width: 9px !important;
+    height: 9px !important;
+    border-radius: 50% !important;
+    border: 1px solid rgba(255, 255, 255, 0.45) !important;
+    flex-shrink: 0 !important;
+    box-sizing: border-box !important;
+}
+
+.waterline-studio-root .wc-subtab-color-dot.is-auto {
+    background: conic-gradient(from 45deg, #38bdf8, #818cf8, #0ea5e9, #38bdf8) !important;
+}
+
+.waterline-studio-root .wc-subtab-badge {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 17px !important;
+    height: 16px !important;
+    padding: 0 5px !important;
+    border-radius: 999px !important;
+    font-size: 0.66rem !important;
+    font-weight: 700 !important;
+    font-variant-numeric: tabular-nums !important;
+    color: #7dd3fc !important;
+    background: rgba(14, 165, 233, 0.18) !important;
+    border: 1px solid rgba(56, 189, 248, 0.38) !important;
+    line-height: 1 !important;
+}
+
+.waterline-studio-root .wc-subtab-badge.is-muted {
+    color: #94a3b8 !important;
+    background: rgba(148, 163, 184, 0.12) !important;
+    border-color: rgba(148, 163, 184, 0.25) !important;
+}
+
+.waterline-studio-root .wc-subtab-warn-dot {
+    width: 6px !important;
+    height: 6px !important;
+    border-radius: 50% !important;
+    background: #f59e0b !important;
+    box-shadow: 0 0 6px rgba(245, 158, 11, 0.75) !important;
+    flex-shrink: 0 !important;
+}
+
+.waterline-studio-root .wc-inspector-pane {
+    display: flex;
+    flex-direction: column;
+}
+
 /* 3. Curated Hero Controls */
 .waterline-studio-root .wc-hero-controls {
     background: linear-gradient(180deg, rgba(28, 22, 50, 0.55), rgba(14, 11, 26, 0.65));
@@ -1404,11 +1556,11 @@
     min-width: 0;
 }
 
-/* Directional Layout: Sliders on Left, Directional Arrow Dial on Right */
+/* Directional Layout: Sliders on Left, Top-Aligned Directional Arrow Dial on Right */
 .waterline-studio-root .wc-river-hero-wrap,
 .waterline-studio-root .wc-hero-split-wrap {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 14px;
     width: 100%;
 }
@@ -1856,21 +2008,25 @@
     flex-shrink: 0;
 }
 
-.waterline-studio-root .wc-color-hex-input {
-    background: transparent;
-    border: none;
-    outline: none;
-    color: #f1f5f9;
-    font-family: monospace;
-    font-size: 0.84rem;
-    font-weight: 600;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
-    width: 100%;
-    min-width: 0;
-    padding: 0;
-    margin: 0;
-    line-height: 1;
+.waterline-studio-root .wc-color-hex-input,
+.waterline-studio-root input[type="text"].wc-color-hex-input {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+    color: #f1f5f9 !important;
+    font-family: monospace !important;
+    font-size: 0.84rem !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.5px !important;
+    text-transform: uppercase !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    line-height: 1 !important;
 }
 
 .waterline-studio-root .wc-color-status-pill {
@@ -1996,6 +2152,899 @@
 .waterline-studio-root .wc-unattached-select {
     flex: 1;
     font-size: 0.75rem;
+}
+
+/* 5b. Spatial Sound Emitters Card */
+.waterline-studio-root .wc-audio-card {
+    background: linear-gradient(180deg, rgba(28, 22, 50, 0.55), rgba(14, 11, 26, 0.65));
+    border: 1px solid rgba(139, 92, 246, 0.28);
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.waterline-studio-root .wc-audio-card.is-muted {
+    border-color: rgba(139, 92, 246, 0.18);
+}
+
+.waterline-studio-root .wc-audio-card.is-muted .wc-color-card-title i {
+    color: #94a3b8;
+}
+
+.waterline-studio-root .wc-audio-card.is-muted .wc-audio-controls-body {
+    opacity: 0.72;
+}
+
+.waterline-studio-root .wc-audio-plan-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    margin-left: 4px;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #7dd3fc;
+    background: rgba(14, 165, 233, 0.15);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    white-space: nowrap;
+}
+
+.waterline-studio-root .wc-audio-controls-body {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    transition: opacity 0.15s ease;
+}
+
+.waterline-studio-root .wc-audio-top-row,
+.waterline-studio-root .wc-audio-bottom-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+}
+
+.waterline-studio-root .wc-audio-profile-col {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.waterline-studio-root .wc-audio-profile-col label,
+.waterline-studio-root .wc-audio-reach-col label {
+    flex: 0 0 auto !important;
+    font-size: 0.74rem !important;
+    font-weight: 600 !important;
+    color: #c4b5fd !important;
+    white-space: nowrap !important;
+    cursor: help !important;
+}
+
+.waterline-studio-root .wc-audio-actions-col {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.waterline-studio-root .wc-audio-preview-btn.active,
+.waterline-studio-root .wc-audio-preview-btn.active:focus {
+    background: rgba(14, 165, 233, 0.28) !important;
+    border-color: rgba(56, 189, 248, 0.65) !important;
+    color: #ffffff !important;
+    outline: none !important;
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.35) !important;
+}
+
+.waterline-studio-root .wc-audio-reach-col {
+    flex: 1 1 52%;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.waterline-studio-root .wc-audio-walls-toggle {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    border-radius: 5px;
+    background: rgba(10, 8, 20, 0.55);
+    border: 1px solid rgba(139, 92, 246, 0.25);
+    font-size: 0.73rem;
+    color: #e2e8f0;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+}
+
+.waterline-studio-root .wc-audio-walls-toggle.walls-blocked {
+    border-color: rgba(168, 85, 247, 0.55);
+    background: rgba(139, 92, 246, 0.16);
+}
+
+.waterline-studio-root .wc-audio-walls-toggle input[type="checkbox"] {
+    margin: 0;
+    accent-color: var(--ionrift-accent, #9b59b6);
+    cursor: pointer;
+}
+
+.waterline-studio-root .wc-walls-label {
+    font-weight: 600;
+    color: #e2d9f3;
+}
+
+.waterline-studio-root .wc-walls-state {
+    font-size: 0.67rem;
+    font-weight: 600;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.06);
+    color: #94a3b8;
+}
+
+.waterline-studio-root .wc-audio-walls-toggle.walls-blocked .wc-walls-state {
+    background: rgba(155, 89, 182, 0.28);
+    color: #e9d5ff;
+}
+
+.waterline-studio-root .wc-audio-status-note {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    font-size: 0.71rem;
+    color: #94a3b8;
+    line-height: 1.3;
+}
+
+.waterline-studio-root .wc-audio-status-note i {
+    color: #38bdf8;
+    flex-shrink: 0;
+}
+
+/* ========================================================================= */
+/* MASTER-DETAIL WORKBENCH OVERHAUL & GLASS 2.0 REFINEMENTS                  */
+/* ========================================================================= */
+
+/* Custom Ionrift Glass Checkboxes (Suppresses Foundry v13 ::before/::after dual-box collision) */
+.waterline-studio-root input[type="checkbox"] {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    --checkbox-background-color: rgba(8, 6, 18, 0.92);
+    --checkbox-checked-color: #7c3aed;
+    --checkbox-checkmark-color: #ffffff;
+    width: 16px !important;
+    height: 16px !important;
+    min-width: 16px !important;
+    min-height: 16px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 4px !important;
+    background: rgba(8, 6, 18, 0.92) !important;
+    border: 1px solid rgba(139, 92, 246, 0.48) !important;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    transition: all 0.14s ease !important;
+    position: relative !important;
+    flex-shrink: 0 !important;
+    vertical-align: middle !important;
+}
+
+.waterline-studio-root input[type="checkbox"]::before {
+    content: none !important;
+    display: none !important;
+}
+
+.waterline-studio-root input[type="checkbox"]:not(:checked)::after {
+    content: none !important;
+    display: none !important;
+}
+
+.waterline-studio-root input[type="checkbox"]:hover {
+    border-color: #a78bfa !important;
+    background: rgba(24, 18, 46, 0.95) !important;
+}
+
+.waterline-studio-root input[type="checkbox"]:checked {
+    background: linear-gradient(180deg, #8b5cf6 0%, #6d28d9 100%) !important;
+    border-color: #c4b5fd !important;
+    box-shadow: 0 0 8px rgba(139, 92, 246, 0.45) !important;
+}
+
+.waterline-studio-root input[type="checkbox"]:checked::after {
+    content: "" !important;
+    display: block !important;
+    position: static !important;
+    inset: auto !important;
+    width: 4px !important;
+    height: 8px !important;
+    margin: 0 0 2px 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    mask: none !important;
+    -webkit-mask: none !important;
+    clip-path: none !important;
+    border-style: solid !important;
+    border-color: #ffffff !important;
+    border-width: 0 2px 2px 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    transform: rotate(45deg) !important;
+}
+
+/* Two-Pane Master-Detail Split Grid */
+.waterline-studio-root .wc-workbench-split {
+    display: grid;
+    grid-template-columns: clamp(252px, 33%, 278px) minmax(0, 1fr);
+    gap: 12px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* Left Master Rail */
+.waterline-studio-root .wc-master-rail {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.waterline-studio-root .wc-master-rail .wc-entity-deck {
+    margin: 0;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 10px;
+    border-radius: 8px;
+    background: linear-gradient(180deg, rgba(22, 17, 42, 0.92) 0%, rgba(11, 9, 22, 0.96) 100%);
+    border: 1px solid rgba(139, 92, 246, 0.24);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+
+.waterline-studio-root .wc-master-rail .wc-deck-header {
+    margin-bottom: 7px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(139, 92, 246, 0.16);
+    flex-shrink: 0;
+}
+
+.waterline-studio-root .wc-rail-create-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 8px;
+    flex-shrink: 0;
+}
+
+.waterline-studio-root .wc-rail-create-btn {
+    all: unset;
+    box-sizing: border-box;
+    min-width: 0;
+    width: 100%;
+    height: 28px;
+    padding: 0 6px;
+    border-radius: 5px;
+    font-size: 0.71rem;
+    font-weight: 700;
+    color: #e2d9f3;
+    background: rgba(139, 92, 246, 0.14);
+    border: 1px solid rgba(139, 92, 246, 0.34);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: all 0.15s ease;
+}
+
+.waterline-studio-root .wc-rail-create-btn.is-primary {
+    background: linear-gradient(180deg, rgba(139, 92, 246, 0.32), rgba(109, 40, 217, 0.18));
+    border-color: rgba(167, 139, 250, 0.52);
+    color: #ffffff;
+}
+
+.waterline-studio-root .wc-rail-create-btn:hover {
+    background: rgba(139, 92, 246, 0.36);
+    border-color: #a78bfa;
+    color: #ffffff;
+    box-shadow: 0 0 10px rgba(139, 92, 246, 0.28);
+}
+
+.waterline-studio-root .wc-rail-create-btn.pick-active {
+    background: linear-gradient(180deg, rgba(239, 68, 68, 0.32), rgba(185, 28, 28, 0.18)) !important;
+    border-color: rgba(248, 113, 113, 0.65) !important;
+    color: #fecaca !important;
+    box-shadow: 0 0 10px rgba(239, 68, 68, 0.28) !important;
+}
+
+.waterline-studio-root .wc-sampling-rail-banner {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 8px;
+    margin-bottom: 6px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, rgba(14, 165, 233, 0.22), rgba(14, 165, 233, 0.08));
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #e0f2fe;
+    font-size: 0.73rem;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.waterline-studio-root .wc-sampling-rail-banner i {
+    color: #38bdf8;
+}
+
+.waterline-studio-root .wc-master-rail .wc-entity-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+    padding-right: 3px;
+    gap: 5px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(139, 92, 246, 0.55) rgba(10, 8, 20, 0.5);
+}
+
+.waterline-studio-root .wc-master-rail .wc-entity-card {
+    padding: 6px 8px;
+    min-height: 42px;
+    border-radius: 6px;
+    background: rgba(15, 12, 28, 0.72);
+    border: 1px solid rgba(139, 92, 246, 0.16);
+}
+
+.waterline-studio-root .wc-master-rail .wc-zone-meta {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.waterline-studio-root .wc-master-rail .wc-entity-card.active {
+    background: linear-gradient(90deg, rgba(139, 92, 246, 0.30) 0%, rgba(24, 18, 44, 0.90) 100%);
+    border-color: rgba(167, 139, 250, 0.65);
+    box-shadow: inset 3px 0 0 #a78bfa, 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.waterline-studio-root .wc-master-rail .wc-card-btn-audio {
+    width: 28px !important;
+    height: 28px !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 5px !important;
+    background: rgba(255, 255, 255, 0.04) !important;
+    border: 1px solid rgba(148, 163, 184, 0.25) !important;
+    color: #94a3b8 !important;
+}
+
+.waterline-studio-root .wc-master-rail .wc-card-btn-audio.active {
+    background: rgba(56, 189, 248, 0.18) !important;
+    border-color: rgba(56, 189, 248, 0.48) !important;
+    color: #38bdf8 !important;
+}
+
+.waterline-studio-root .wc-master-rail .wc-card-btn-audio:hover {
+    background: rgba(56, 189, 248, 0.26) !important;
+    border-color: rgba(56, 189, 248, 0.65) !important;
+    color: #e0f2fe !important;
+}
+
+/* Right Detail Pane */
+.waterline-studio-root .wc-detail-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(139, 92, 246, 0.55) rgba(10, 8, 20, 0.5);
+}
+
+/* Unified Docked Sampling & Candidate Card in Right Pane */
+.waterline-studio-root .wc-sampling-dock {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    flex-shrink: 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: linear-gradient(180deg, rgba(24, 19, 46, 0.93), rgba(13, 10, 26, 0.97));
+    border: 1px solid rgba(56, 189, 248, 0.36);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.waterline-studio-root .wc-sampling-dock .wc-pick-controls,
+.waterline-studio-root .wc-sampling-dock .wc-candidate {
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+.waterline-studio-root .wc-sampling-dock .wc-pick-controls + .wc-candidate {
+    margin-top: 7px;
+    padding-top: 7px;
+    border-top: 1px solid rgba(56, 189, 248, 0.22) !important;
+}
+
+.waterline-studio-root .wc-pick-sliders-2col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.waterline-studio-root .wc-pick-sliders-2col .form-group-compact label {
+    flex: 0 0 62px !important;
+}
+
+.waterline-studio-root .wc-sampling-dock .wc-refine-hint {
+    margin: 5px 0 0 0;
+    padding: 3px 6px;
+    background: transparent;
+    border: none;
+    font-size: 0.72rem;
+}
+
+.waterline-studio-root .wc-candidate-title {
+    white-space: nowrap;
+}
+
+.waterline-studio-root .wc-vert-warning-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    margin-top: 4px;
+    border-radius: 4px;
+    font-size: 0.70rem;
+    font-weight: 600;
+    color: #fde047;
+    background: rgba(250, 204, 21, 0.10);
+    border: 1px solid rgba(250, 204, 21, 0.28);
+}
+
+.waterline-studio-root .wc-vert-warning-strip i {
+    color: #facc15 !important;
+    flex-shrink: 0;
+}
+
+.waterline-studio-root .wc-candidate-bar-unified {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.waterline-studio-root .wc-candidate-bar-unified .wc-toolbar-buttons {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+}
+
+.waterline-studio-root .wc-candidate-bar-unified .wc-btn-tool {
+    height: 28px !important;
+    padding: 0 10px !important;
+    font-size: 0.72rem !important;
+    width: auto !important;
+    flex: 1 1 0 !important;
+}
+
+.waterline-studio-root .wc-candidate-bar-unified .wc-candidate-actions {
+    margin-top: 0 !important;
+    width: 100% !important;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 6px !important;
+}
+
+.waterline-studio-root .wc-candidate-bar-unified .cartograph-btn-accept,
+.waterline-studio-root .wc-candidate-bar-unified .cartograph-btn-discard {
+    width: 100% !important;
+    height: 28px !important;
+    padding: 0 12px !important;
+    font-size: 0.75rem !important;
+    white-space: nowrap !important;
+}
+
+.waterline-studio-root .wc-candidate-bar-unified .cartograph-btn-undo {
+    flex: 0 0 30px !important;
+    width: 30px !important;
+    height: 28px !important;
+}
+
+/* Unified Active Waterbody Inspector Surface (Zero Nested Card Border Soup) */
+.waterline-studio-root .wc-inspector-surface {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: linear-gradient(180deg, rgba(26, 20, 48, 0.92) 0%, rgba(12, 10, 24, 0.97) 100%);
+    border: 1px solid rgba(139, 92, 246, 0.28);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+
+.waterline-studio-root .wc-inspector-surface .wc-archetype-bar {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0 0 8px 0;
+    margin: 0 0 8px 0;
+    border-bottom: 1px solid rgba(139, 92, 246, 0.16);
+    gap: 7px;
+}
+
+.waterline-studio-root .wc-inspector-surface .wc-active-target-header {
+    justify-content: space-between;
+    padding-bottom: 6px;
+    min-height: 28px;
+}
+
+.waterline-studio-root .wc-target-identity {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.waterline-studio-root .wc-inspector-entity-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 0 0 auto;
+    margin-left: auto;
+}
+
+.waterline-studio-root .wc-header-icon-btn {
+    all: unset;
+    box-sizing: border-box;
+    width: 28px;
+    height: 28px;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(139, 92, 246, 0.24);
+    color: #c4b5fd;
+    font-size: 0.74rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.14s ease;
+}
+
+.waterline-studio-root .wc-header-icon-btn:hover {
+    background: rgba(139, 92, 246, 0.28);
+    border-color: #a78bfa;
+    color: #ffffff;
+}
+
+.waterline-studio-root .wc-header-icon-btn.active {
+    background: rgba(56, 189, 248, 0.22);
+    border-color: rgba(56, 189, 248, 0.55);
+    color: #38bdf8;
+}
+
+.waterline-studio-root .wc-header-icon-btn.is-danger:hover {
+    background: rgba(239, 68, 68, 0.24);
+    border-color: rgba(248, 113, 113, 0.55);
+    color: #fca5a5;
+}
+
+/* Rebalanced Archetype vs Preset Grid (fits Coastline + Meandering Stream untruncated) */
+.waterline-studio-root .wc-inspector-surface .wc-archetype-preset-row {
+    display: grid;
+    grid-template-columns: minmax(156px, 0.87fr) minmax(196px, 1.23fr);
+    gap: 8px;
+    align-items: center;
+}
+
+.waterline-studio-root .wc-inspector-surface .wc-bar-col {
+    flex: unset;
+    width: 100%;
+    gap: 6px;
+}
+
+.waterline-studio-root .wc-inspector-surface .wc-bar-col label i {
+    display: none !important;
+}
+
+.waterline-studio-root .wc-preset-btn {
+    flex: 0 0 28px !important;
+    width: 28px !important;
+    height: 28px !important;
+}
+
+.waterline-studio-root .ionrift-select {
+    height: 28px;
+    background: rgba(8, 6, 18, 0.92);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+
+/* High-Legibility Recessed Segmented Sub-Tabs (IPS / Low-Contrast Monitor Friendly) */
+.waterline-studio-root .wc-inspector-subtabs {
+    margin-top: 4px !important;
+    gap: 4px !important;
+    border: 1px solid rgba(167, 139, 250, 0.34) !important;
+    background: rgba(5, 4, 12, 0.92) !important;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.82), 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+    padding: 3px !important;
+    border-radius: 7px !important;
+}
+
+.waterline-studio-root .wc-subtab-btn {
+    height: 28px !important;
+    font-size: 0.75rem !important;
+    color: rgba(235, 229, 250, 0.88) !important;
+    background: rgba(255, 255, 255, 0.045) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 5px !important;
+}
+
+.waterline-studio-root .wc-subtab-btn:hover {
+    color: #ffffff !important;
+    background: rgba(139, 92, 246, 0.24) !important;
+    border-color: rgba(167, 139, 250, 0.45) !important;
+}
+
+.waterline-studio-root .wc-subtab-btn.active {
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    background: linear-gradient(180deg, rgba(139, 92, 246, 0.54) 0%, rgba(109, 40, 217, 0.38) 100%) !important;
+    border-color: rgba(196, 181, 253, 0.75) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 8px rgba(139, 92, 246, 0.32) !important;
+}
+
+.waterline-studio-root .wc-inspector-surface .hero-slider-group {
+    min-height: 22px !important;
+    margin-bottom: 1px !important;
+}
+
+.waterline-studio-root .wc-inspector-surface .wc-hero-sliders-col {
+    gap: 3px;
+}
+.waterline-studio-root .wc-inspector-body {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+}
+
+.waterline-studio-root .wc-inspector-surface .wc-hero-controls,
+.waterline-studio-root .wc-inspector-surface .wc-color-card,
+.waterline-studio-root .wc-inspector-surface .wc-audio-card {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 2px 0 4px 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+}
+
+/* Unified 28px Action Buttons */
+.waterline-studio-root .wc-action-btn {
+    all: unset;
+    box-sizing: border-box;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 5px;
+    font-size: 0.73rem;
+    font-weight: 700;
+    color: #e2d9f3;
+    background: rgba(139, 92, 246, 0.18);
+    border: 1px solid rgba(139, 92, 246, 0.38);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.14s ease;
+    flex-shrink: 0;
+}
+
+.waterline-studio-root .wc-action-btn:hover {
+    background: rgba(139, 92, 246, 0.36);
+    border-color: #a78bfa;
+    color: #ffffff;
+    box-shadow: 0 0 10px rgba(139, 92, 246, 0.3);
+}
+
+.waterline-studio-root .wc-audio-plan-pill {
+    margin-left: 0;
+    padding: 3px 9px;
+    font-size: 0.72rem;
+}
+
+.waterline-studio-root .wc-audio-muted-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #94a3b8;
+}
+
+.waterline-studio-root .wc-audio-walls-toggle {
+    min-height: 28px;
+    padding: 0 10px;
+}
+
+.waterline-studio-root .wc-color-auto-toggle {
+    min-height: 28px;
+}
+
+/* Amber Actionable Resonance Calibration Warning Banner */
+.waterline-studio-root .wc-audio-status-note.is-warning {
+    background: rgba(245, 158, 11, 0.09);
+    border: 1px solid rgba(245, 158, 11, 0.34);
+    color: #fde68a;
+    padding: 6px 8px;
+    border-radius: 6px;
+    justify-content: space-between;
+}
+
+.waterline-studio-root .wc-audio-status-note.is-warning > i {
+    color: #f59e0b;
+}
+
+.waterline-studio-root .wc-audio-status-note.is-warning > span {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.waterline-studio-root .wc-calibrate-btn {
+    background: rgba(245, 158, 11, 0.18);
+    border-color: rgba(245, 158, 11, 0.48);
+    color: #fef3c7;
+    margin-left: auto;
+}
+
+.waterline-studio-root .wc-calibrate-btn i {
+    color: #fde68a !important;
+}
+
+.waterline-studio-root .wc-calibrate-btn:hover {
+    background: rgba(245, 158, 11, 0.34);
+    border-color: #fbbf24;
+    color: #ffffff;
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.3);
+}
+
+/* Grounded Single-Row Save Footer */
+.waterline-studio-root .wc-inspector-surface .wc-footer-actions {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+    margin-top: auto !important;
+    padding: 10px 0 0 0 !important;
+    background: transparent !important;
+    border-radius: 0 !important;
+    border-top: 1px solid rgba(139, 92, 246, 0.18) !important;
+}
+
+.waterline-studio-root .wc-inspector-surface .cartograph-btn-save-fx {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    height: 30px !important;
+    padding: 0 14px !important;
+    font-size: 0.78rem !important;
+    margin-left: auto !important;
+}
+
+/* Right-Pane Empty Scene Onboarding */
+.waterline-studio-root .wc-empty-onboarding {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 12px;
+    padding: 18px 20px;
+    border-radius: 8px;
+    background: linear-gradient(180deg, rgba(22, 17, 42, 0.85) 0%, rgba(11, 9, 22, 0.92) 100%);
+    border: 1px solid rgba(139, 92, 246, 0.22);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.waterline-studio-root .wc-onboarding-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 8px;
+}
+
+.waterline-studio-root .wc-onboarding-emblem {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: radial-gradient(circle at 50% 30%, rgba(56, 189, 248, 0.28), rgba(139, 92, 246, 0.18));
+    border: 1px solid rgba(56, 189, 248, 0.42);
+    color: #7dd3fc;
+    font-size: 1.15rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.18);
+}
+
+.waterline-studio-root .wc-onboarding-hero h4 {
+    margin: 0;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.waterline-studio-root .wc-onboarding-hero p {
+    margin: 0;
+    max-width: 340px;
+    font-size: 0.77rem;
+    line-height: 1.42;
+    color: #b3a8cf;
+}
+
+.waterline-studio-root .wc-onboarding-cta {
+    all: unset;
+    box-sizing: border-box;
+    margin-top: 4px;
+    height: 32px;
+    padding: 0 16px;
+    border-radius: 6px;
+    font-size: 0.80rem;
+    font-weight: 700;
+    color: #ffffff;
+    background: linear-gradient(180deg, rgba(139, 92, 246, 0.42), rgba(109, 40, 217, 0.26));
+    border: 1px solid rgba(167, 139, 250, 0.62);
+    box-shadow: 0 0 14px rgba(139, 92, 246, 0.28);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.waterline-studio-root .wc-onboarding-cta:hover {
+    background: linear-gradient(180deg, rgba(139, 92, 246, 0.58), rgba(109, 40, 217, 0.36));
+    border-color: #c4b5fd;
+    box-shadow: 0 0 18px rgba(139, 92, 246, 0.45);
+}
+
+.waterline-studio-root .wc-unattached-bar.is-onboarding {
+    margin-top: 4px;
+    background: rgba(10, 8, 20, 0.55);
+    border: 1px solid rgba(56, 189, 248, 0.28);
 }
 
 

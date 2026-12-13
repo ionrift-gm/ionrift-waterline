@@ -1,4 +1,4 @@
-import { WATER_PRESETS, WATER_ARCHETYPES, WaterManager } from '../../water/WaterManager.js';
+import { WATER_PRESETS, WATER_ARCHETYPES, WaterEmitterSeeder, WaterManager } from '../../water/WaterManager.js';
 import { WaterShapeEstimator } from '../../water/WaterShapeEstimator.js';
 import { RasterContourTracer } from '../../water/detection/RasterContourTracer.js';
 import { WakeTuning } from '../../water/WakeTuning.js';
@@ -37,6 +37,11 @@ export const studioRegionAndFxMethods = {
                     ? this.activeArchetype
                     : this._getRegionArchetype(region);
                 const archMeta = WATER_ARCHETYPES[archKey] ?? WATER_ARCHETYPES.river;
+                const zoneOverride = isActive
+                    ? { ...this.fx, archetype: archKey, waterType: this.activePreset }
+                    : null;
+                const zonePlan = WaterEmitterSeeder.computePlanForRegion(region, canvas?.dimensions ?? null, zoneOverride);
+                const isAudioOn = Boolean(isActive ? this.fx.ambientAudio : behavior.system?.ambientAudio);
 
                 zones.push({
                     region,
@@ -47,6 +52,9 @@ export const studioRegionAndFxMethods = {
                     archetypeLabel: archMeta.label,
                     archetypeIcon: archMeta.icon,
                     archetypeColor: archMeta.accentColor,
+                    ambientAudio: isAudioOn,
+                    emitterCount: zonePlan?.emitters?.length ?? 0,
+                    soundProfileLabel: zonePlan?.profileLabel ?? '',
                     isActive
                 });
             } else if (verts >= 3) {
@@ -246,12 +254,17 @@ export const studioRegionAndFxMethods = {
         }
     },
 
-    _applyCandidateEstimation(candidate) {
+    _applyCandidateEstimation(candidate, isNewCandidate = !this.sampler?.editingRegionId) {
         const est = candidate?.estimation;
         if (!est) return;
         this.activeArchetype = est.archetype || 'river';
         this.activePreset = est.preset || WATER_ARCHETYPES[this.activeArchetype]?.defaultPreset || 'river';
         const preset = WATER_PRESETS[this.activePreset] ?? {};
+        const defaultAudio = isNewCandidate
+            ? (this._manualCandidateAudioChoice
+                ? Boolean(this.fx.ambientAudio)
+                : WaterEmitterSeeder.getDefaultAmbientEnabled(this.activeArchetype))
+            : Boolean(this.fx.ambientAudio);
         this.fx = {
             ...this.fx,
             speed: preset.speed ?? 1.0,
@@ -276,7 +289,11 @@ export const studioRegionAndFxMethods = {
             spindriftWake: preset.spindriftWake ?? false,
             crestBound: preset.crestBound ?? false,
             colorOverride: preset.colorOverride || '',
-            autoColor: !preset.colorOverride
+            autoColor: !preset.colorOverride,
+            ambientAudio: defaultAudio,
+            ambientProfile: isNewCandidate ? 'auto' : (this.fx.ambientProfile || 'auto'),
+            ambientWalls: isNewCandidate ? Boolean(this._manualCandidateAudioChoice ? this.fx.ambientWalls : false) : Boolean(this.fx.ambientWalls),
+            ambientReachScale: isNewCandidate ? (this._manualCandidateAudioChoice ? (this.fx.ambientReachScale || 1.0) : 1.0) : (this.fx.ambientReachScale || 1.0)
         };
     },
 
@@ -303,7 +320,13 @@ export const studioRegionAndFxMethods = {
         if (shouldEstimate) {
             const est = WaterShapeEstimator.estimateRegion(region, canvas?.dimensions);
             if (est) {
-                this._applyCandidateEstimation({ estimation: est });
+                this._applyCandidateEstimation({ estimation: est }, false);
+                if (b?.system) {
+                    this.fx.ambientAudio = Boolean(b.system.ambientAudio);
+                    this.fx.ambientProfile = b.system.ambientProfile || 'auto';
+                    this.fx.ambientWalls = Boolean(b.system.ambientWalls);
+                    this.fx.ambientReachScale = Number.isFinite(b.system.ambientReachScale) ? b.system.ambientReachScale : 1.0;
+                }
             }
         } else if (b?.system) {
             const s = b.system;
@@ -337,7 +360,11 @@ export const studioRegionAndFxMethods = {
                 spindriftWake: Boolean(s.spindriftWake ?? p.spindriftWake),
                 crestBound: Boolean(s.crestBound ?? p.crestBound),
                 colorOverride: s.colorOverride || region.flags?.[MODULE_ID]?.color || '',
-                autoColor: !(s.colorOverride || region.flags?.[MODULE_ID]?.color)
+                autoColor: !(s.colorOverride || region.flags?.[MODULE_ID]?.color),
+                ambientAudio: Boolean(s.ambientAudio),
+                ambientProfile: s.ambientProfile || 'auto',
+                ambientWalls: Boolean(s.ambientWalls),
+                ambientReachScale: Number.isFinite(s.ambientReachScale) ? s.ambientReachScale : 1.0
             };
             this.activePreset = loadedPreset;
             this.activeArchetype = loadedArchetype;
@@ -371,6 +398,9 @@ export const studioRegionAndFxMethods = {
     _onSelectArchetype(archetypeKey) {
         if (!WATER_ARCHETYPES[archetypeKey]) return;
         this.activeArchetype = archetypeKey;
+        if (this.sampler?.isActive && !this.sampler?.editingRegionId && !this._manualCandidateAudioChoice) {
+            this.fx.ambientAudio = WaterEmitterSeeder.getDefaultAmbientEnabled(archetypeKey);
+        }
         const archMeta = WATER_ARCHETYPES[archetypeKey];
         const defaultPresetKey = archMeta.defaultPreset;
         if (this.sampler?.candidate?.estimation) {
@@ -705,7 +735,11 @@ export const studioRegionAndFxMethods = {
             sunGlint: preset.sunGlint ?? 0.3,
             spindriftWake: Boolean(preset.spindriftWake),
             crestBound: Boolean(preset.crestBound),
-            colorOverride: preset.colorOverride || ''
+            colorOverride: preset.colorOverride || '',
+            ambientAudio: WaterEmitterSeeder.getDefaultAmbientEnabled(est.archetype),
+            ambientProfile: 'auto',
+            ambientWalls: false,
+            ambientReachScale: 1.0
         };
 
         await region.createEmbeddedDocuments('RegionBehavior', [{
@@ -733,6 +767,7 @@ export const studioRegionAndFxMethods = {
         this._scrollActiveIntoView = true;
         this._loadActiveRegionFX(regionId);
         this._liveUpdateFX(false);
+        WaterManager.notifyAudioPlanChanged(regionId, { immediate: true });
         this.constructor.syncRegionOverlays(true);
         this.render();
         ui.notifications?.info(game.i18n.format('IonriftWaterline.studio.notifyAddedRegion', { name: region.name }));
@@ -762,6 +797,32 @@ export const studioRegionAndFxMethods = {
         if (loaded) {
             this.render();
         }
+    },
+
+    /**
+     * Toggle spatial sound nomination directly on a scene waterbody card.
+     * @param {string} regionId
+     */
+    async _toggleRegionAudio(regionId) {
+        if (!regionId) return;
+        const region = canvas.scene?.regions?.get(regionId);
+        if (!region) return;
+        const beh = this._getRegionWaterBehavior(region);
+        if (!beh) return;
+
+        const isCurrentActive = regionId === this.activeRegionId && !(this.sampler?.isActive && !this.sampler?.editingRegionId);
+        const currentVal = Boolean(isCurrentActive ? this.fx.ambientAudio : beh.system?.ambientAudio);
+        const nextVal = !currentVal;
+
+        if (isCurrentActive) {
+            this.fx.ambientAudio = nextVal;
+        }
+
+        await beh.update({
+            'system.ambientAudio': nextVal
+        });
+        WaterManager.notifyAudioPlanChanged(regionId, { immediate: true });
+        this.render();
     },
 
     /**
