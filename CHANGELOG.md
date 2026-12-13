@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.4.0] - 2026-12-13
+
+### Added
+- Spatial sound emitter seeding for waterbodies with ten water sound profiles and audible reach controls.
+- Automatic native scene sound emitter sync and canvas coverage preview.
+- World setting to auto-seed spatial sounds on new waterbodies (puddles stay silent by default).
+
+### Changed
+- Reorganized the waterbody inspector into Surface, Color, and Spatial Sound tabs with guided map-sampling onboarding.
+
 ## [1.3.2] - 2026-11-16
 
 ### Fixed
