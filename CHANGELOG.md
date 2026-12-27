@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.4.1] - 2026-12-27
+
+### Fixed
+- Water zones and token wakes on other Foundry V14 scene levels no longer bleed onto the active floor.
+- Waterbodies placed above ground elevation now trigger token wakes and refresh when region elevation changes.
+
 ## [1.4.0] - 2026-12-13
 
 ### Added
