@@ -15,6 +15,18 @@ import { createWaterTuneApi, registerBehaviorSheetHook } from './WaterTuneApi.js
 export { WATER_ARCHETYPES, WATER_PRESETS, WATER_SOUND_PROFILES, WaterBehaviorType, WaterTokenPolicy, WaterEmitterSeeder, WaterEmitterSync };
 
 /**
+ * Returns true when a document belongs to the currently viewed Foundry level
+ * (or when no multi-level API is present, as on v12/v13 single-level scenes).
+ * @param {object|null|undefined} doc
+ * @returns {boolean}
+ */
+export function isDocOnActiveLevel(doc) {
+    return !canvas?.level
+        || typeof doc?.includedInLevel !== 'function'
+        || doc.includedInLevel(canvas.level);
+}
+
+/**
  * Manages water FX overlays using PIXI.Mesh + custom shaders.
  */
 export class WaterManager {
@@ -159,6 +171,7 @@ export class WaterManager {
 
         const tasks = [];
         for (const regionDoc of regions) {
+            if (!isDocOnActiveLevel(regionDoc)) continue;
             const config = WaterManager.#getWaterConfig(regionDoc);
             if (config) {
                 LOG(`Found water behavior on region "${regionDoc.name}"`);
@@ -202,6 +215,11 @@ export class WaterManager {
         if (behaviorDoc.type !== `${MODULE_ID}.waterFX`) return;
         const regionDoc = behaviorDoc.parent;
         if (!regionDoc) return;
+
+        if (!isDocOnActiveLevel(regionDoc)) {
+            WaterManager.#removeRegionZones(regionDoc.id);
+            return;
+        }
 
         const meshes = WaterManager.getMeshesForRegion(regionDoc.id);
         if (!meshes.length) {
@@ -383,6 +401,10 @@ export class WaterManager {
     }
 
     static async #renderWater(regionDoc, config, generation = WaterManager.#generation) {
+        if (!isDocOnActiveLevel(regionDoc)) {
+            WaterManager.#removeRegionZones(regionDoc.id);
+            return;
+        }
         const allPoints = WaterColorSampler.extractPoints(regionDoc);
         LOG(`  Extracted ${allPoints.length} point sets`);
         if (!allPoints.length) return;
@@ -544,6 +566,7 @@ export class WaterManager {
                     if (points[i + 1] > pMaxY) pMaxY = points[i + 1];
                 }
                 WaterManager.#polygons.push({
+                    regionId: regionDoc.id,
                     points,
                     holes: points.holes ?? [],
                     bounds: [pMinX, pMinY, pMaxX, pMaxY],
@@ -552,6 +575,20 @@ export class WaterManager {
                 LOG(`  Water mesh active for "${regionDoc.name}" at elevation ${meshElevation}`);
             }
         }
+    }
+
+    static #removeRegionZones(regionId) {
+        if (!regionId) return;
+        for (const [key, mesh] of WaterManager.#zones) {
+            if (mesh.regionId !== regionId) continue;
+            try {
+                mesh.destroy();
+            } catch (err) {
+                console.warn('Waterline | Error destroying water mesh:', err);
+            }
+            WaterManager.#zones.delete(key);
+        }
+        WaterManager.#polygons = WaterManager.#polygons.filter(p => p.regionId !== regionId);
     }
 
     static destroyAll() {

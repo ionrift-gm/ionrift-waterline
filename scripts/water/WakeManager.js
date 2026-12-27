@@ -1,6 +1,6 @@
 import { WakeRipple } from './WakeRipple.js';
 import { WakeStamp } from './WakeStamp.js';
-import { WaterManager } from './WaterManager.js';
+import { WaterManager, isDocOnActiveLevel } from './WaterManager.js';
 import { WakeTuning } from './WakeTuning.js';
 import { WakeTuningDialog } from './WakeTuningDialog.js';
 
@@ -155,13 +155,22 @@ Token wake (client):
         if (!placeable) return;
 
         const tokenId = tokenDoc.id ?? tokenDoc._id;
+        if (!isDocOnActiveLevel(tokenDoc)) {
+            WakeManager.#idleTimers.delete(tokenId);
+            const vs = WakeManager.#velState.get(tokenId);
+            if (vs) { vs.vx = 0; vs.vy = 0; vs.lastStampX = NaN; vs.lastStampY = NaN; }
+            for (const r of WakeManager.#ripples) {
+                if (r.tokenId === tokenId) r.beginFastFade?.();
+            }
+            return;
+        }
         const c = WakeManager.#placeableCenter(placeable);
         if (!c) return;
         const { x: newX, y: newY } = c;
 
         const tokenElevation = tokenDoc.elevation ?? 0;
         const effectiveElevation = Number(changes?.elevation ?? tokenElevation ?? 0) || 0;
-        const pointInWater = effectiveElevation <= 0 && WaterManager.isPointInWater(newX, newY, effectiveElevation);
+        const pointInWater = WaterManager.isPointInWater(newX, newY, effectiveElevation);
         const hasTokenRipples = WakeManager.#ripples.some(r => r.tokenId === tokenId);
         const canInteract = (pointInWater || hasTokenRipples)
             ? WaterManager.canTokenInteractWithWater(tokenDoc, changes)
@@ -171,7 +180,7 @@ Token wake (client):
             WakeManager.#idleTimers.delete(tokenId);
             const vs = WakeManager.#velState.get(tokenId);
             if (vs) { vs.vx = 0; vs.vy = 0; vs.lastStampX = NaN; vs.lastStampY = NaN; }
-            if (!canInteract || effectiveElevation > 0) {
+            if (!canInteract || !pointInWater) {
                 for (const r of WakeManager.#ripples) {
                     if (r.tokenId === tokenId) r.beginFastFade?.();
                 }
@@ -247,13 +256,22 @@ Token wake (client):
         if (!token) return;
 
         const tokenId = token.document?.id ?? token.id;
+        if (!isDocOnActiveLevel(token.document)) {
+            WakeManager.#idleTimers.delete(tokenId);
+            const vs = WakeManager.#velState.get(tokenId);
+            if (vs) { vs.vx = 0; vs.vy = 0; vs.lastStampX = NaN; vs.lastStampY = NaN; }
+            for (const r of WakeManager.#ripples) {
+                if (r.tokenId === tokenId) r.beginFastFade?.();
+            }
+            return;
+        }
         const c = WakeManager.#placeableCenter(token);
         if (!c) return;
         const { x: cx, y: cy } = c;
 
         const tokenElevation = token.document?.elevation ?? 0;
         const effectiveElevation = Number(tokenElevation ?? 0) || 0;
-        const pointInWater = effectiveElevation <= 0 && WaterManager.isPointInWater(cx, cy, effectiveElevation);
+        const pointInWater = WaterManager.isPointInWater(cx, cy, effectiveElevation);
         const hasTokenRipples = WakeManager.#ripples.some(r => r.tokenId === tokenId);
         const canInteract = (pointInWater || hasTokenRipples)
             ? WaterManager.canTokenInteractWithWater(token.document ?? token)
@@ -261,7 +279,7 @@ Token wake (client):
         const inWater = pointInWater && canInteract;
         if (!inWater) {
             WakeManager.#idleTimers.delete(tokenId);
-            if (!canInteract || effectiveElevation > 0) {
+            if (!canInteract || !pointInWater) {
                 const vs = WakeManager.#velState.get(tokenId);
                 if (vs) { vs.vx = 0; vs.vy = 0; vs.lastStampX = NaN; vs.lastStampY = NaN; }
                 for (const r of WakeManager.#ripples) {
@@ -487,6 +505,9 @@ Token wake (client):
     // -------------------------------------------------------------------------
 
     static #tick(dt) {
+        if (!WaterManager.hasActiveZones && WakeManager.#ripples.length === 0 && WakeManager.#stamps.length === 0) {
+            return;
+        }
         const tu = WakeTuning.get();
         const spriteParent = (tu.visualMode === 'sprites' || tu.visualMode === 'both')
             ? WakeManager.#spriteLayer : null;
@@ -530,17 +551,18 @@ Token wake (client):
         if (!WaterManager.hasActiveZones) return { buf, count: 0 };
         for (const token of (canvas.tokens?.placeables ?? [])) {
             if (n >= 4) break;
+            if (!isDocOnActiveLevel(token.document)) continue;
             const tid = token.document?.id ?? token.id;
             if (!WakeManager.#lastWet.get(tid)) continue;
-            const tokenElevation = Number(token.document?.elevation ?? token.elevation ?? 0) || 0;
-            if (tokenElevation > 0 || !WaterManager.canTokenInteractWithWater(token.document ?? token)) {
-                WakeManager.#lastWet.set(tid, false);
-                continue;
-            }
             if (token.document?.getFlag?.(MODULE_ID, 'noRipple')) continue;
             if (WakeManager.#isGmHiddenFromPlayers(token.document)) continue;
             const c = WakeManager.#placeableCenter(token);
             if (!c) continue;
+            const tokenElevation = Number(token.document?.elevation ?? token.elevation ?? 0) || 0;
+            if (!WaterManager.isPointInWater(c.x, c.y, tokenElevation) || !WaterManager.canTokenInteractWithWater(token.document ?? token)) {
+                WakeManager.#lastWet.set(tid, false);
+                continue;
+            }
             const tokR = WakeManager.#tokenRadiusPx(token);
             buf[n * 4]     = c.x;
             buf[n * 4 + 1] = c.y;
@@ -569,6 +591,10 @@ Token wake (client):
         for (const token of (canvas.tokens?.placeables ?? [])) {
             const tokenId = token.document?.id ?? token.id;
 
+            if (!isDocOnActiveLevel(token.document)) {
+                WakeManager.#idleTimers.delete(tokenId);
+                continue;
+            }
             if (token.document?.getFlag?.(MODULE_ID, 'noRipple'))  { WakeManager.#idleTimers.delete(tokenId); continue; }
             if (WakeManager.#isGmHiddenFromPlayers(token.document)) {
                 WakeManager.#idleTimers.delete(tokenId);
@@ -578,8 +604,8 @@ Token wake (client):
             const c = WakeManager.#placeableCenter(token);
             if (!c) continue;
 
-            const tokenElevation = token.document?.elevation ?? 0;
-            if ((Number(tokenElevation) || 0) > 0 || !WaterManager.isPointInWater(c.x, c.y, tokenElevation)) {
+            const tokenElevation = Number(token.document?.elevation ?? 0) || 0;
+            if (!WaterManager.isPointInWater(c.x, c.y, tokenElevation)) {
                 WakeManager.#idleTimers.delete(tokenId);
                 continue;
             }
@@ -775,8 +801,12 @@ Token wake (client):
         for (const [id, pos] of WakeManager.#lastPositions) {
             const token = canvas.tokens?.placeables?.find(t => (t.document?.id ?? t.id) === id);
             const tokenDoc = token?.document ?? token;
-            const tokenElevation = token?.document?.elevation ?? 0;
-            const pointWet = (Number(tokenElevation) || 0) <= 0 && WaterManager.isPointInWater(pos.x, pos.y, tokenElevation);
+            if (tokenDoc && !isDocOnActiveLevel(tokenDoc)) {
+                WakeManager.#lastWet.set(id, false);
+                continue;
+            }
+            const tokenElevation = Number(token?.document?.elevation ?? 0) || 0;
+            const pointWet = WaterManager.isPointInWater(pos.x, pos.y, tokenElevation);
             const canInteract = pointWet && tokenDoc ? WaterManager.canTokenInteractWithWater(tokenDoc) : pointWet;
             WakeManager.#lastWet.set(id, Boolean(pointWet && canInteract));
         }

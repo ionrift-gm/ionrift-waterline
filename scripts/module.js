@@ -180,7 +180,7 @@ Hooks.on('updateRegion', (regionDoc, changes) => {
         WaterManager.notifyAudioPlanChanged(regionDoc?.id ?? null);
     }
     if (app?.isSavingFX) return;
-    if (isGeometryChange) {
+    if (isGeometryChange || isElevationChange) {
         WaterManager.debouncedRefresh();
     }
     if (changes?.name !== undefined || isGeometryChange) {

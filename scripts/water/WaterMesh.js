@@ -229,6 +229,7 @@ export class WaterMesh {
     startAnimation() {
         if (this.#tickerFn || !this.#shader) return;
         this.#tickerFn = () => {
+            if (!this.mesh?.visible || !this.mesh?.parent) return;
             if (this.#shader) {
                 this.#shader.uniforms.uTime = performance.now() * 0.001;
             }
