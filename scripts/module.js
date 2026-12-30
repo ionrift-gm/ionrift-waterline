@@ -1,5 +1,6 @@
 import { WaterManager } from './water/WaterManager.js';
 import { WakeManager } from './water/WakeManager.js';
+import { WaterTransitionTracker } from './water/WaterTransitionTracker.js';
 import { WAKE_TUNING_DEFAULTS } from './water/WakeTuning.js';
 import { WaterlineStudioApp } from './apps/WaterlineStudioApp.js';
 import { MODULE_ID } from './data/moduleId.js';
@@ -159,11 +160,13 @@ Hooks.on('canvasReady', async () => {
     WaterManager.init();
     await WaterManager.refreshAll();
     WakeManager.init();
+    WaterTransitionTracker.init();
     WaterManager.notifyAudioPlanChanged(null);
 });
 
 Hooks.on('canvasTearDown', () => {
     WaterlineStudioApp.closeIfOpen();
+    WaterTransitionTracker.destroy();
     WakeManager.destroy();
     WaterManager.destroyAll();
     WaterManager.clearSampledColorCache?.();
@@ -245,9 +248,13 @@ Hooks.on('controlRegion', (placeable, controlled) => {
 });
 
 // ---------------------------------------------------------------
-// Token Movement: Emit water wake ripples
+// Token Movement: Emit water wake ripples & settled transition hooks
 // ---------------------------------------------------------------
-Hooks.on('updateToken', (tokenDoc, changes) => WakeManager.onTokenUpdate(tokenDoc, changes));
+Hooks.on('updateToken', (tokenDoc, changes) => {
+    WakeManager.onTokenUpdate(tokenDoc, changes);
+    WaterTransitionTracker.onTokenUpdate(tokenDoc, changes);
+});
+Hooks.on('deleteToken', (tokenDoc) => WaterTransitionTracker.onTokenDelete(tokenDoc));
 Hooks.on('refreshToken', (token) => WakeManager.onTokenRefresh(token));
 
 // ---------------------------------------------------------------

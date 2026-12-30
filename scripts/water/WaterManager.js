@@ -658,6 +658,69 @@ export class WaterManager {
     }
 
     /**
+     * Return all distinct active water region IDs containing a world-space point.
+     * @param {number} px - World X
+     * @param {number} py - World Y
+     * @param {number} [elevation] - Optional elevation to match against region vertical bounds
+     * @returns {string[]}
+     */
+    static getWaterRegionsAtPoint(px, py, elevation = undefined) {
+        const matched = [];
+        for (const entry of WaterManager.#polygons) {
+            const pts = Array.isArray(entry) ? entry : entry.points;
+            const bounds = entry?.elevation;
+
+            if (elevation !== undefined && elevation !== null && bounds) {
+                const minEl = bounds.bottom ?? -Infinity;
+                const maxEl = Number.isFinite(bounds.top) ? bounds.top : (Number.isFinite(bounds.bottom) && bounds.bottom > 0 ? bounds.bottom : 0);
+                if (elevation < minEl || elevation > maxEl) continue;
+            }
+
+            const aabb = entry?.bounds;
+            if (aabb && (px < aabb[0] || px > aabb[2] || py < aabb[1] || py > aabb[3])) {
+                continue;
+            }
+
+            if (WaterColorSampler.pointInPolygon(px, py, pts)) {
+                const holes = entry?.holes ?? pts?.holes;
+                if (holes?.length && holes.some(h => WaterColorSampler.pointInPolygon(px, py, h))) {
+                    continue;
+                }
+                const regionId = entry?.regionId ?? null;
+                if (regionId && !matched.includes(regionId)) {
+                    matched.push(regionId);
+                }
+            }
+        }
+        return matched;
+    }
+
+    /**
+     * Return all active water region IDs a token is currently interacting with at `(px, py)`.
+     * Airborne, hidden, or elevated tokens return an empty array.
+     * @param {Token|TokenDocument|object} tokenOrDoc
+     * @param {number} px - World X
+     * @param {number} py - World Y
+     * @param {number} [elevation] - Optional elevation override
+     * @param {object|null} [changes=null] - Optional pending token changes
+     * @returns {string[]}
+     */
+    static getTokenWaterRegions(tokenOrDoc, px, py, elevation = undefined, changes = null) {
+        if (!WaterManager.canTokenInteractWithWater(tokenOrDoc, changes)) return [];
+        const tokenDoc = tokenOrDoc?.document ?? tokenOrDoc;
+        const effectiveElevation = Number(
+            elevation
+            ?? changes?.elevation
+            ?? tokenDoc?.elevation
+            ?? tokenDoc?._source?.elevation
+            ?? tokenOrDoc?.elevation
+            ?? 0
+        ) || 0;
+        if (effectiveElevation > 0) return [];
+        return WaterManager.getWaterRegionsAtPoint(px, py, effectiveElevation);
+    }
+
+    /**
      * Test whether a world-space point is inside any active water zone.
      * @param {number} px - World X
      * @param {number} py - World Y
